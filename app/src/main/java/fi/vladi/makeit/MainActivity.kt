@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
         val guide=manualLabels.getValue(lang)
         var showManual by remember{mutableStateOf(false)}
         Button(onClick={showManual=true},modifier=Modifier.fillMaxWidth()){Text(guide[0])}
-        if(showManual)AlertDialog(onDismissRequest={showManual=false},title={Text(guide[0])},text={Column(Modifier.verticalScroll(rememberScrollState())){Text(guide[1])}},confirmButton={TextButton(onClick={showManual=false}){Text("OK")}})
+        if(showManual)AlertDialog(onDismissRequest={showManual=false},title={Text(guide[0])},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){val uriHandler=androidx.compose.ui.platform.LocalUriHandler.current; Button(onClick={uriHandler.openUri("https://vladi.fi/makeit/manual/")},modifier=Modifier.fillMaxWidth()){Text(fullManualLabel(lang))};Text(guide[1])}},confirmButton={TextButton(onClick={showManual=false}){Text("OK")}})
        }
        if(!guest) Button(onClick={guest=true;prefs.edit().putBoolean("guest",true).apply()},modifier=Modifier.fillMaxWidth()){Text(backupLabels.getValue(lang)[4])}
       } else if(page==0) {
@@ -148,3 +148,5 @@ private val manualLabels=mapOf(
 "da" to listOf("Vejledning","Vælg et billede, fjern baggrunden og juster objektets grænser. Vælg skærekonturer eller detaljer. Kontrollér huller og ret linjer manuelt. Angiv mål i cm, vælg A4 eller A3, gem projektet og eksportér PDF. Udskriv i 100 % og kontrollér kalibreringsfeltet. Projekter gemmes på enheden. Vælg skæreskabelon, mal efter tal eller farveudskrift. Vælg farver, detaljer og mindste område. Ved farveudskrift kan baggrunden fjernes. Angiv mål, gem og eksportér PDF."))
 
 private fun slotCreateLabel(lang:String)=mapOf("en" to "3D figure","fi" to "3D-hahmo","et" to "Ruumiline kujund","ru" to "Объёмная фигура","sv" to "3D-figur","de" to "3D-Figur","fr" to "Figure 3D","pl" to "Figura 3D","es" to "Figura 3D","it" to "Figura 3D","lv" to "3D figūra","lt" to "3D figūra","nb" to "3D-figur","da" to "3D-figur").let{it[lang]?:it.getValue("en")}
+
+private fun fullManualLabel(lang:String)=mapOf("en" to "Full user guide","fi" to "Täydellinen käyttöopas","et" to "Täielik kasutusjuhend","ru" to "Полное руководство пользователя","sv" to "Fullständig användarhandbok","de" to "Vollständiges Benutzerhandbuch","fr" to "Guide utilisateur complet","pl" to "Pełna instrukcja obsługi","es" to "Manual de usuario completo","it" to "Manuale utente completo","lv" to "Pilna lietotāja rokasgrāmata","lt" to "Išsamus naudotojo vadovas","nb" to "Fullstendig brukerveiledning","da" to "Komplet brugervejledning").let{it[lang]?:it.getValue("en")}
