@@ -74,7 +74,7 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  Button(enabled=!busy,onClick={picker.launch("image/*")}){Text(slotOwnLabel(lang))}
  if(mask!=null&&project?.optBoolean("custom")!=true)OutlinedButton(onClick={mask=null},enabled=!busy){Text("×")}
  Text(figureName,style=MaterialTheme.typography.titleLarge)
- Card{Text(slotInstructions[lang]?:slotInstructions.getValue("en"),Modifier.padding(12.dp))}
+ Card{Text(slotGuide(lang),Modifier.padding(12.dp))}
  OutlinedTextField(width,{width=it},label={Text(t[5])},enabled=!busy)
  OutlinedTextField(height,{height=it},label={Text(t[6])},enabled=!busy)
  OutlinedTextField(thickness,{thickness=it},label={Text(t[7])},enabled=!busy)
@@ -92,9 +92,24 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  var name by remember{mutableStateOf(project?.optString("name")?:figureName)}
  OutlinedTextField(name,{name=it},label={Text(saveText)},enabled=!busy)
  Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}}){Text(saveText)}
- Text("PDF: ${layout.count*2+1}")
- Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom)}}};pending=f;saver.launch("makeit-3d.pdf")}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){Text(t[9])}
+ Text("PDF: ${layout.count+1}")
+ Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang))}}};pending=f;saver.launch("makeit-3d.pdf")}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){Text(t[9])}
  }
  if(busy)CircularProgressIndicator()
  if(status.isNotEmpty())Text(status)
 }
+
+private fun slotGuide(lang:String)=mapOf("en" to "Trace the same outline twice. A: cut only the bottom dashed slot. B: cut only the top dashed slot. Do not cut both slots in one part.",
+"ru" to "Перенесите один контур дважды. A: вырежьте только нижний паз по пунктиру. B: только верхний. Не вырезайте оба паза в одной детали.",
+"fi" to "Piirrä sama ääriviiva kahdesti. A: leikkaa vain alempi katkoviivaura. B: vain ylempi. Älä leikkaa molempia uria samaan osaan.",
+"et" to "Kanna sama kontuur üle kaks korda. A: lõika ainult alumine katkendjoonega pilu. B: ainult ülemine. Ära lõika mõlemat pilu samasse detaili.",
+"sv" to "Rita av konturen två gånger. A: skär bara det nedre streckade spåret. B: bara det övre. Skär inte båda i samma del.",
+"de" to "Übertrage die Kontur zweimal. A: nur den unteren gestrichelten Schlitz ausschneiden. B: nur den oberen. Nie beide Schlitze in einem Teil.",
+"fr" to "Reportez le contour deux fois. A : découpez uniquement la fente inférieure en pointillés. B : uniquement la supérieure. Ne découpez pas les deux sur une pièce.",
+"pl" to "Odrysuj kontur dwa razy. A: wytnij tylko dolną szczelinę przerywaną. B: tylko górną. Nie wycinaj obu w jednej części.",
+"es" to "Calca el contorno dos veces. A: corta solo la ranura inferior discontinua. B: solo la superior. No cortes ambas en una pieza.",
+"it" to "Ricalca il contorno due volte. A: taglia solo la fessura inferiore tratteggiata. B: solo quella superiore. Non tagliare entrambe nello stesso pezzo.",
+"lv" to "Pārnes kontūru divreiz. A: izgriez tikai apakšējo pārtraukto rievu. B: tikai augšējo. Neizgriez abas vienā detaļā.",
+"lt" to "Perkelkite kontūrą du kartus. A: išpjaukite tik apatinę punktyrinę įpjovą. B: tik viršutinę. Nepjaukite abiejų vienoje detalėje.",
+"nb" to "Tegn av omrisset to ganger. A: skjær bare det nedre stiplede sporet. B: bare det øvre. Ikke skjær begge i samme del.",
+"da" to "Tegn omridset af to gange. A: skær kun den nederste stiplede slids. B: kun den øverste. Skær ikke begge i samme del.").let{(it[lang]?:it.getValue("en"))+"\n\n"+(slotInstructions[lang]?:slotInstructions.getValue("en"))}
