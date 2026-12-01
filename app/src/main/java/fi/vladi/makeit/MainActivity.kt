@@ -81,8 +81,8 @@ class MainActivity : ComponentActivity() {
         if(ads.privacyRequired) OutlinedButton(onClick={ads.privacy()},modifier=Modifier.fillMaxWidth()){Text(privacyLabels.getValue(lang))}
         val guide=manualLabels.getValue(lang)
         var showManual by remember{mutableStateOf(false)}
-        Button(onClick={showManual=true},modifier=Modifier.fillMaxWidth()){Text(guide[0])}
-        if(showManual)AlertDialog(onDismissRequest={showManual=false},title={Text(guide[0])},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){val uriHandler=androidx.compose.ui.platform.LocalUriHandler.current; Button(onClick={uriHandler.openUri("https://vladi.fi/makeit/manual/")},modifier=Modifier.fillMaxWidth()){Text(fullManualLabel(lang))};Text(guide[1])}},confirmButton={TextButton(onClick={showManual=false}){Text("OK")}})
+        Button(onClick={showManual=true},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("📖",guide[0])}
+        if(showManual)AlertDialog(onDismissRequest={showManual=false},title={MakeitActionLabel("📖",guide[0])},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){val uriHandler=androidx.compose.ui.platform.LocalUriHandler.current; Button(onClick={uriHandler.openUri("https://vladi.fi/makeit/manual/")},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("🌐",fullManualLabel(lang))};Text(guide[1])}},confirmButton={TextButton(onClick={showManual=false}){Text("OK")}})
        }
        if(!guest) Button(onClick={guest=true;prefs.edit().putBoolean("guest",true).apply()},modifier=Modifier.fillMaxWidth()){Text(backupLabels.getValue(lang)[4])}
       } else if(page==0) {
