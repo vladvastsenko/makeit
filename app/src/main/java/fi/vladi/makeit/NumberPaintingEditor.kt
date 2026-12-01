@@ -82,7 +82,7 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
   if(file!=null)scope.launch{try{if(uri!=null){withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri,"wt")?.use{out->file.inputStream().use{it.copyTo(out)}}?:error("output")};status=t[10]}}catch(e:Exception){status=t[11]}finally{file.delete();busy=false}}
   else busy=false
  }
- Button(onClick={picker.launch("image/*")},enabled=!busy){Text(t[0])}
+ Button(onClick={picker.launch("image/*")},enabled=!busy){MakeitActionLabel("🖼️",t[0])}
  if(!fullColor){
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){for(i in 0..2){val preset=listOf(Triple(8,320,160),Triple(16,480,100),Triple(24,720,65))[i];FilterChip(colors==preset.first&&detail==preset.second&&minimum==preset.third,{colors=preset.first;detail=preset.second;minimum=preset.third;result=null},{Text(complexityLabels[i])},modifier=Modifier.weight(1f),enabled=!busy)}}
  Text("${complexityLabels[3]}: ${(lineMm*100).roundToInt()/100f} mm")
@@ -90,7 +90,7 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  Text("${t[1]}: $colors");Slider(colors.toFloat(),{colors=it.roundToInt();result=null},valueRange=4f..48f,steps=43,enabled=!busy)
  Text("${t[2]}: $detail");Slider(detail.toFloat(),{detail=it.roundToInt();result=null},valueRange=240f..800f,enabled=!busy)
  Text("${t[3]}: $minimum");Slider(minimum.toFloat(),{minimum=it.roundToInt();result=null},valueRange=20f..500f,enabled=!busy)
- Button(onClick={val b=source?:return@Button;busy=true;status="";scope.launch{try{result=withContext(Dispatchers.Default){numberPainting(b,colors,detail,minimum)}}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=source!=null&&!busy){Text(t[4])}
+ Button(onClick={val b=source?:return@Button;busy=true;status="";scope.launch{try{result=withContext(Dispatchers.Default){numberPainting(b,colors,detail,minimum)}}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=source!=null&&!busy){MakeitActionLabel("🎨",t[4])}
  val r=result
  if(r!=null){
   Row{Checkbox(colorView,{colorView=it});Text(t[5],Modifier.padding(top=12.dp))}
@@ -125,8 +125,8 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  }},enabled=!busy&&(if(fullColor)source!=null else result!=null)&&layout!=null&&layout.count in 1..400){Text(t[8])}
  val saveLabel=mapOf("en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").getValue(lang)
  var projectName by remember{mutableStateOf("")}
- OutlinedTextField(projectName,{projectName=it},label={Text(saveLabel)},singleLine=true,enabled=!busy)
- Button(onClick={val b=source?:return@Button;val mask=isolated;val j=org.json.JSONObject().put("name",projectName.ifBlank{if(fullColor)"Color" else "Painting"}).put("fullColor",fullColor).put("width",width).put("height",height).put("a3",a3).put("lineMm",lineMm.toDouble()).put("landscape",landscape).put("fitOne",fitOne).put("colors",colors).put("detail",detail).put("minimum",minimum);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,b,mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=!busy&&source!=null&&layout!=null){Text(saveLabel)}
+ OutlinedTextField(projectName,{projectName=it},label={MakeitActionLabel("💾",saveLabel)},singleLine=true,enabled=!busy)
+ Button(onClick={val b=source?:return@Button;val mask=isolated;val j=org.json.JSONObject().put("name",projectName.ifBlank{if(fullColor)"Color" else "Painting"}).put("fullColor",fullColor).put("width",width).put("height",height).put("a3",a3).put("lineMm",lineMm.toDouble()).put("landscape",landscape).put("fitOne",fitOne).put("colors",colors).put("detail",detail).put("minimum",minimum);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,b,mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=!busy&&source!=null&&layout!=null){MakeitActionLabel("💾",saveLabel)}
  if(busy){CircularProgressIndicator();Text(t[9])}
  if(status.isNotEmpty())Text(status)
 }
