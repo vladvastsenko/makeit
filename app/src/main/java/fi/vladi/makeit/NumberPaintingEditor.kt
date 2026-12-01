@@ -113,7 +113,7 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  }
  Row{FilterChip(!a3,{a3=false},{Text("A4")});Spacer(Modifier.width(8.dp));FilterChip(a3,{a3=true},{Text("A3")})}
  if(!fullColor){
- Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(!landscape,{landscape=false},{Text(printLabels[0])},enabled=!busy);FilterChip(landscape,{landscape=true},{Text(printLabels[1])},enabled=!busy)}
+ Column(verticalArrangement=Arrangement.spacedBy(4.dp)){FilterChip(!landscape,{landscape=false},{Text(printLabels[0])},enabled=!busy);FilterChip(landscape,{landscape=true},{Text(printLabels[1])},enabled=!busy)}
  Row{Checkbox(fitOne,{fitOne=it},enabled=!busy);Text(printLabels[2],Modifier.padding(top=12.dp))}
  }
  val w=width.replace(',','.').toDoubleOrNull();val h=height.replace(',','.').toDoubleOrNull()
@@ -143,8 +143,8 @@ private fun ZoomPaintingPreview(image:Bitmap){
   }.graphicsLayer{scaleX=zoom;scaleY=zoom;translationX=offset.x;translationY=offset.y})
  }
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-  OutlinedButton(onClick={zoom=(zoom/1.5f).coerceAtLeast(1f);offset=Offset.Zero}){Text("−")}
+  OutlinedButton(onClick={zoom=(zoom/1.5f).coerceAtLeast(1f);offset=Offset.Zero}){Text("−",style=MaterialTheme.typography.headlineSmall)}
   OutlinedButton(onClick={zoom=1f;offset=Offset.Zero}){Text("${(zoom*100).roundToInt()}%")}
-  OutlinedButton(onClick={zoom=(zoom*1.5f).coerceAtMost(6f);offset=Offset.Zero}){Text("+")}
+  OutlinedButton(onClick={zoom=(zoom*1.5f).coerceAtMost(6f);offset=Offset.Zero}){Text("+",style=MaterialTheme.typography.headlineSmall)}
  }
 }
