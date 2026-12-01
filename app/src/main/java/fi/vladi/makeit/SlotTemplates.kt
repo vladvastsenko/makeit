@@ -51,7 +51,7 @@ internal fun exportSlots(id:Int,layout:SheetLayout,gap:Float,out:OutputStream,cu
  val gridW=(layout.columns-1)*layout.stepX+layout.usableW
  val gridH=(layout.rows-1)*layout.stepY+layout.usableH
  val mapW=(layout.paperW-25f)*.49f
- val mapH=layout.paperH-85f
+ val mapH=layout.paperH-110f
  val scale=minOf(mapW/gridW,mapH/gridH)
  c.save();c.translate(10f,32f);c.scale(scale,scale)
  paint.style=Paint.Style.STROKE;paint.strokeWidth=.18f/scale;paint.color=Color.LTGRAY
@@ -69,7 +69,7 @@ internal fun exportSlots(id:Int,layout:SheetLayout,gap:Float,out:OutputStream,cu
  c.save();c.translate(tx,32f);block.draw(c);c.restore()
  paint.color=Color.BLACK;paint.style=Paint.Style.STROKE;paint.strokeWidth=.2f
  val cy=layout.paperH-24f;c.drawLine(15f,cy,115f,cy,paint);for(x in listOf(15f,115f))c.drawLine(x,cy-2f,x,cy+2f,paint)
- paint.style=Paint.Style.FILL;paint.textSize=3.5f;c.drawText("100 mm / 100%",15f,cy-5f,paint);c.drawText("1 / ${tiles.size+1}",10f,layout.paperH-8f,paint)
+ c.drawRect(140f,cy-50f,190f,cy,paint);paint.style=Paint.Style.FILL;paint.textSize=3.5f;c.drawText("50 × 50 mm",140f,cy+5f,paint);c.drawText("100 mm / 100%",15f,cy-5f,paint);c.drawText("1 / ${tiles.size+1}",10f,layout.paperH-8f,paint)
  doc.finishPage(page)
  }
  for((i,tile) in tiles.withIndex()){
