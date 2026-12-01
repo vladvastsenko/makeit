@@ -42,11 +42,41 @@ internal fun exportSlots(id:Int,layout:SheetLayout,gap:Float,out:OutputStream,cu
  val tiles=slotTiles(layout,path,gap);require(tiles.isNotEmpty())
  val tileSet=tiles.toSet()
  fun cross(c:Canvas,x:Float,y:Float){paint.pathEffect=null;paint.strokeWidth=.18f;c.drawLine(x-2,y,x+2,y,paint);c.drawLine(x,y-2,x,y+2,paint)}
+ // First page: reduced overview, actual tile positions, instructions and physical calibration.
+ run {
+ val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),1).create())
+ val c=page.canvas;c.scale(pt,pt)
+ paint.color=Color.BLACK;paint.style=Paint.Style.FILL;paint.textSize=6f;c.drawText("MAKEIT / 3D",10f,16f,paint)
+ paint.textSize=3.5f;c.drawText("${w.roundToInt()} × ${h.roundToInt()} mm   /   1:1   /   ${if(layout.a3)"A3" else "A4"}",10f,23f,paint)
+ val gridW=(layout.columns-1)*layout.stepX+layout.usableW
+ val gridH=(layout.rows-1)*layout.stepY+layout.usableH
+ val mapW=(layout.paperW-25f)*.49f
+ val mapH=layout.paperH-85f
+ val scale=minOf(mapW/gridW,mapH/gridH)
+ c.save();c.translate(10f,32f);c.scale(scale,scale)
+ paint.style=Paint.Style.STROKE;paint.strokeWidth=.18f/scale;paint.color=Color.LTGRAY
+ for((row,col) in tiles){val x=(col*layout.stepX).toFloat();val y=(row*layout.stepY).toFloat();c.drawRect(x,y,x+layout.usableW,y+layout.usableH,paint)}
+ paint.color=Color.BLACK;paint.strokeWidth=.35f/scale;c.drawPath(path,paint)
+ c.save();c.clipPath(path);paint.pathEffect=DashPathEffect(floatArrayOf(2f/scale,1f/scale),0f);for(x in listOf(w/2-gap/2,w/2+gap/2))c.drawLine(x,0f,x,h,paint);paint.pathEffect=null;c.restore()
+ paint.style=Paint.Style.FILL;paint.textSize=3f/scale
+ for((i,tile) in tiles.withIndex()){val (row,col)=tile;c.drawText((i+2).toString(),col*layout.stepX+2f/scale,row*layout.stepY+4f/scale,paint)}
+ c.restore()
+ val tx=15f+mapW;val tw=(layout.paperW-tx-10f).toInt()
+ val tp=android.text.TextPaint(paint).apply{textSize=3.5f;color=Color.BLACK}
+ val guide="2–${tiles.size+1} / ${if(layout.a3)"A3" else "A4"} / 100%\n\n"+instructions
+ var block=android.text.StaticLayout.Builder.obtain(guide,0,guide.length,tp,tw).build()
+ while(block.height>mapH&&tp.textSize>2.5f){tp.textSize-=.15f;block=android.text.StaticLayout.Builder.obtain(guide,0,guide.length,tp,tw).build()}
+ c.save();c.translate(tx,32f);block.draw(c);c.restore()
+ paint.color=Color.BLACK;paint.style=Paint.Style.STROKE;paint.strokeWidth=.2f
+ val cy=layout.paperH-24f;c.drawLine(15f,cy,115f,cy,paint);for(x in listOf(15f,115f))c.drawLine(x,cy-2f,x,cy+2f,paint)
+ paint.style=Paint.Style.FILL;paint.textSize=3.5f;c.drawText("100 mm / 100%",15f,cy-5f,paint);c.drawText("1 / ${tiles.size+1}",10f,layout.paperH-8f,paint)
+ doc.finishPage(page)
+ }
  for((i,tile) in tiles.withIndex()){
  val (row,col)=tile
- val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),i+1).create())
+ val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),i+2).create())
  val c=page.canvas;c.scale(pt,pt);paint.color=Color.BLACK;paint.style=Paint.Style.FILL;paint.textSize=3f
- c.drawText("${i+1}/${tiles.size}   R${row+1} C${col+1}   100%   /   ${gap} mm",10f,7f,paint)
+ c.drawText("${i+2}/${tiles.size+1}   R${row+1} C${col+1}   100%   /   ${gap} mm",10f,7f,paint)
  c.save();c.clipRect(10f,10f,10f+layout.usableW,10f+layout.usableH);c.translate(10f-col*layout.stepX,10f-row*layout.stepY)
  paint.style=Paint.Style.STROKE;paint.strokeWidth=.25f;c.drawPath(path,paint);c.save();c.clipPath(path);paint.pathEffect=DashPathEffect(floatArrayOf(3f,1.5f),0f);for(x in listOf(w/2-gap/2,w/2+gap/2))c.drawLine(x,0f,x,h,paint);c.drawLine(w/2-gap/2,h/2,w/2+gap/2,h/2,paint);paint.pathEffect=null;paint.style=Paint.Style.FILL;paint.textSize=4f;c.drawText("B",w/2+gap/2+2f,h*.35f,paint);c.drawText("A",w/2+gap/2+2f,h*.65f,paint);c.restore();c.restore()
  paint.style=Paint.Style.STROKE;paint.color=Color.GRAY;paint.strokeWidth=.15f
@@ -65,11 +95,6 @@ internal fun exportSlots(id:Int,layout:SheetLayout,gap:Float,out:OutputStream,cu
  paint.color=Color.BLACK;paint.style=Paint.Style.FILL;paint.textSize=3f;c.drawText("10 mm   /   + = +   /   - . -",10f,layout.paperH-5f,paint)
  doc.finishPage(page)
  }
- val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),tiles.size+1).create())
- val c=page.canvas;c.scale(pt,pt);paint.color=Color.BLACK;paint.style=Paint.Style.STROKE;paint.strokeWidth=.2f;c.drawRect(20f,20f,70f,70f,paint);paint.style=Paint.Style.FILL;paint.textSize=3f;c.drawText("50 x 50 mm / 100%",20f,78f,paint)
- val tp=android.text.TextPaint(paint).apply{textSize=3.5f};val block=android.text.StaticLayout.Builder.obtain(instructions,0,instructions.length,tp,(layout.paperW-40).toInt()).build();c.save();c.translate(20f,88f);block.draw(c);c.restore()
- val mapY=88f+block.height+8f;val cell=minOf((layout.paperW-40f)/layout.columns,(layout.paperH-mapY-15f)/layout.rows,18f).coerceAtLeast(1f)
- for((i,tile) in tiles.withIndex()){val (row,col)=tile;val x=20f+col*cell;val y=mapY+row*cell;paint.style=Paint.Style.STROKE;c.drawRect(x,y,x+cell,y+cell,paint);paint.style=Paint.Style.FILL;paint.textSize=minOf(3f,cell*.4f);c.drawText((i+1).toString(),x+cell*.2f,y+cell*.65f,paint)}
- doc.finishPage(page);doc.writeTo(out);out.flush()
+ doc.writeTo(out);out.flush()
  }finally{doc.close()}
 }
