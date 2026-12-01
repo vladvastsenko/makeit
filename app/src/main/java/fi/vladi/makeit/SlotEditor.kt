@@ -44,7 +44,7 @@ private fun slotPreview(id:Int,w:Float,h:Float,gap:Float,top:Boolean,custom:andr
  for(id in row){val b=remember(id){slotPreview(id,200f,300f,6f,false)}
  Card(onClick={onOpen(id)},modifier=Modifier.weight(1f)){Image(b.asImageBitmap(),t[id+1],Modifier.fillMaxWidth().aspectRatio(.89f));Text(t[id+1],Modifier.padding(8.dp))}}
  }
- OutlinedButton(onClick={onOpen(4)},modifier=Modifier.fillMaxWidth()){Text(slotOwnLabel(lang))}
+ OutlinedButton(onClick={onOpen(4)},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("🖼️",slotOwnLabel(lang))}
 }
 private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm square. Join the sheets, cut parts A and B and slide the slots together at 90°. Test the slot on scrap first.",
 "ru" to "Печатайте в масштабе 100%. Проверьте квадрат 50 мм. Совместите листы, вырежьте детали A и B и соедините пазы под углом 90°. Сначала проверьте паз на обрезке.",
@@ -71,7 +71,7 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  LaunchedEffect(projectId){try{if(projectId!=null){mask=withContext(Dispatchers.IO){creativeImage(File(creativeRoot(context),projectId),"isolated.png")};if(project?.optBoolean("custom")==true&&mask==null)status=t[11]}}catch(e:Exception){status=t[11]}finally{restoring=false}}
  val custom=remember(mask){mask?.let{runCatching{slotMaskPath(it)}.getOrNull()}}
  val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null){busy=true;scope.launch{try{mask=withContext(Dispatchers.IO){val o=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true};context.contentResolver.openInputStream(uri)?.use{android.graphics.BitmapFactory.decodeStream(it,null,o)};var sample=1;while(maxOf(o.outWidth,o.outHeight)/sample>1024)sample*=2;val b=context.contentResolver.openInputStream(uri)?.use{android.graphics.BitmapFactory.decodeStream(it,null,android.graphics.BitmapFactory.Options().apply{inSampleSize=sample})}?:error("image");smartSelection(b,.01f,.01f,.99f,.99f,30)};status=if(mask?.let{runCatching{slotMaskPath(it)}.isSuccess}==true)t[10] else t[11]}catch(e:Exception){status=t[11]}finally{busy=false}}}}
- Button(enabled=!busy,onClick={picker.launch("image/*")}){Text(slotOwnLabel(lang))}
+ Button(enabled=!busy,onClick={picker.launch("image/*")}){MakeitActionLabel("🖼️",slotOwnLabel(lang))}
  if(mask!=null&&project?.optBoolean("custom")!=true)OutlinedButton(onClick={mask=null},enabled=!busy){Text("×")}
  Text(figureName,style=MaterialTheme.typography.titleLarge)
  Card{Text(slotGuide(lang),Modifier.padding(12.dp))}
@@ -90,10 +90,10 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){for(part in 0..1){val b=remember(id,w,h,gap,part,custom){slotPreview(id,w,h,gap,part==1,custom)};Column(Modifier.weight(1f)){Text(if(part==0)"A" else "B");Image(b.asImageBitmap(),null,Modifier.fillMaxWidth().aspectRatio(.89f))}}}
  val saveText=mapOf("en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").let{it[lang]?:it.getValue("en")}
  var name by remember{mutableStateOf(project?.optString("name")?:figureName)}
- OutlinedTextField(name,{name=it},label={Text(saveText)},enabled=!busy)
- Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}}){Text(saveText)}
+ OutlinedTextField(name,{name=it},label={MakeitActionLabel("💾",saveText)},enabled=!busy)
+ Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}}){MakeitActionLabel("💾",saveText)}
  Text("PDF: ${layout.count+1}")
- Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang))}}};pending=f;saver.launch("makeit-3d.pdf")}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){Text(t[9])}
+ Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang))}}};pending=f;saver.launch("makeit-3d.pdf")}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){MakeitActionLabel("🖨️",t[9])}
  }
  if(busy)CircularProgressIndicator()
  if(status.isNotEmpty())Text(status)
