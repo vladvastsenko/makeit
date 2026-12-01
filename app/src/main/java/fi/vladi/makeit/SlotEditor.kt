@@ -65,6 +65,7 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  var width by remember(id){mutableStateOf(project?.optString("width","30")?:"30")};var height by remember(id){mutableStateOf(project?.optString("height","60")?:"60")}
  var thickness by remember{mutableStateOf(project?.optString("thickness","6")?:"6")};var tolerance by remember{mutableStateOf(project?.optString("tolerance","0.2")?:"0.2")}
  var a3 by remember{mutableStateOf(project?.optBoolean("a3")?:false)};var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("")};var pending by remember{mutableStateOf<File?>(null)}
+ var showPdf by remember{mutableStateOf(false)}
  val saver=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){uri->val f=pending;pending=null;scope.launch{try{if(uri!=null&&f!=null){withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)?.use{out->f.inputStream().use{it.copyTo(out)}}?:error("output")};status=t[10]}}catch(e:Exception){status=t[11]}finally{f?.delete();busy=false}}}
  var mask by remember{mutableStateOf<Bitmap?>(null)}
  var restoring by remember{mutableStateOf(projectId!=null)}
@@ -94,8 +95,9 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}}){MakeitActionLabel("💾",saveText)}
  val pageCount=remember(id,w,h,gap,custom,a3){if(layout.count in 1..200)slotTiles(layout,slotOutline(id,w,h,gap,custom),gap).size+1 else layout.count+1}
  Text("PDF: $pageCount")
- Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang)+"\n\n"+slotJoinGuide(lang))}}};pending=f;saver.launch("makeit-3d.pdf")}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){MakeitActionLabel("🖨️",t[9])}
+ Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang)+"\n\n"+slotJoinGuide(lang))}}};pending=f;showPdf=true;busy=false}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){MakeitActionLabel("🖨️",t[9])}
  }
+ if(showPdf&&pending!=null)SlotPdfPreview(pending!!,lang,onCancel={showPdf=false;pending?.delete();pending=null;busy=false},onSave={showPdf=false;busy=true;try{saver.launch("makeit-3d.pdf")}catch(e:Exception){pending?.delete();pending=null;busy=false;status=t[11]}})
  if(busy)CircularProgressIndicator()
  if(status.isNotEmpty())Text(status)
 }
