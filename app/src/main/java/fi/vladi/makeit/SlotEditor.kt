@@ -92,8 +92,9 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  var name by remember{mutableStateOf(project?.optString("name")?:figureName)}
  OutlinedTextField(name,{name=it},label={MakeitActionLabel("💾",saveText)},enabled=!busy)
  Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}}){MakeitActionLabel("💾",saveText)}
- Text("PDF: ${layout.count+1}")
- Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang))}}};pending=f;saver.launch("makeit-3d.pdf")}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){MakeitActionLabel("🖨️",t[9])}
+ val pageCount=remember(id,w,h,gap,custom,a3){if(layout.count in 1..200)slotTiles(layout,slotOutline(id,w,h,gap,custom),gap).size+1 else layout.count+1}
+ Text("PDF: $pageCount")
+ Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang)+"\n\n"+slotJoinGuide(lang))}}};pending=f;saver.launch("makeit-3d.pdf")}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){MakeitActionLabel("🖨️",t[9])}
  }
  if(busy)CircularProgressIndicator()
  if(status.isNotEmpty())Text(status)
@@ -113,3 +114,20 @@ private fun slotGuide(lang:String)=mapOf("en" to "Trace the same outline twice. 
 "lt" to "Perkelkite kontūrą du kartus. A: išpjaukite tik apatinę punktyrinę įpjovą. B: tik viršutinę. Nepjaukite abiejų vienoje detalėje.",
 "nb" to "Tegn av omrisset to ganger. A: skjær bare det nedre stiplede sporet. B: bare det øvre. Ikke skjær begge i samme del.",
 "da" to "Tegn omridset af to gange. A: skær kun den nederste stiplede slids. B: kun den øverste. Skær ikke begge i samme del.").let{(it[lang]?:it.getValue("en"))+"\n\n"+(slotInstructions[lang]?:slotInstructions.getValue("en"))}
+
+private fun slotJoinGuide(lang:String)=mapOf(
+"en" to "Overlap 10 mm. Trim the left/top paper margin on dash-dot lines. Match the crosses (+) and follow the numbered map.",
+"ru" to "Нахлёст 10 мм. Обрежьте левое/верхнее поле по штрихпунктиру. Совместите крестики (+) по схеме листов.",
+"fi" to "Limitys 10 mm. Leikkaa vasen/yläreuna pistekatkoviivaa pitkin. Kohdista ristit (+) numerokartan mukaan.",
+"et" to "Ülekate 10 mm. Lõika vasak/ülemine serv kriipspunktjoonelt. Ühita ristid (+) numbriskeemi järgi.",
+"sv" to "Överlapp 10 mm. Klipp vänster/övre marginal längs streckpunktlinjen. Passa ihop korsen (+) enligt kartan.",
+"de" to "10 mm Überlappung. Linken/oberen Rand an der Strichpunktlinie abschneiden. Kreuze (+) nach Plan ausrichten.",
+"fr" to "Chevauchement 10 mm. Coupez la marge gauche/haute sur le trait mixte. Alignez les croix (+) selon le plan.",
+"pl" to "Zakład 10 mm. Odetnij lewy/górny margines wzdłuż linii kreska-kropka. Dopasuj krzyżyki (+) według schematu.",
+"es" to "Solape 10 mm. Recorte el margen izquierdo/superior por la línea de trazo y punto. Alinee las cruces (+) según el mapa.",
+"it" to "Sovrapposizione 10 mm. Taglia il margine sinistro/superiore sulla linea tratto-punto. Allinea le croci (+) secondo lo schema.",
+"lv" to "Pārlaidums 10 mm. Nogriez kreiso/augšējo malu pa svītrpunktu līniju. Savieto krustiņus (+) pēc shēmas.",
+"lt" to "Užlaida 10 mm. Nukirpk kairįjį/viršutinį kraštą pagal brūkšnio ir taško liniją. Sutapdink kryželius (+) pagal schemą.",
+"nb" to "Overlapp 10 mm. Klipp venstre/øvre marg langs strekpunktlinjen. Juster kryssene (+) etter kartet.",
+"da" to "Overlap 10 mm. Klip venstre/øverste margen langs stregpunktlinjen. Juster krydserne (+) efter kortet."
+).let{it[lang]?:it.getValue("en")}
