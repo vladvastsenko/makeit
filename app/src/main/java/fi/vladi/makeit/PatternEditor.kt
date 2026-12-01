@@ -255,12 +255,12 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  }catch(e:Exception){status=extra[3]}finally{busy=false}
  }
  }
- pendingReplace?.let{action->AlertDialog(onDismissRequest={pendingReplace=null},title={Text(replaceLabels[lang] ?: replaceLabels.getValue("en"))},text={Column{Text(more[5]+" · "+pm[6]);Button(enabled=!busy&&layout!=null,onClick={saveCurrent{pendingReplace=null;action()}}){Text(more[5])}}},confirmButton={TextButton(enabled=!busy,onClick={pendingReplace=null;action()}){Text(pm[2])}},dismissButton={TextButton(onClick={pendingReplace=null}){Text(pm[6])}})}
+ pendingReplace?.let{action->AlertDialog(onDismissRequest={pendingReplace=null},title={Text(replaceLabels[lang] ?: replaceLabels.getValue("en"))},text={Column{Text(more[5]+" · "+pm[6]);Button(enabled=!busy&&layout!=null,onClick={saveCurrent{pendingReplace=null;action()}}){MakeitActionLabel("💾",more[5])}}},confirmButton={TextButton(enabled=!busy,onClick={pendingReplace=null;action()}){Text(pm[2])}},dismissButton={TextButton(onClick={pendingReplace=null}){Text(pm[6])}})}
  deleteId?.let { id -> AlertDialog(onDismissRequest={deleteId=null},title={Text(pm[5]+"?")},confirmButton={TextButton(onClick={
  val file=java.io.File(dir,id+".json")
  runCatching{val j=readProject(file);check(file.delete());java.io.File(dir,j.getString("image")).delete();if(projectId==id){projectId=null;bitmap=null;draftFile.delete();draftImage.delete()};refresh++}.onFailure{status=extra[3]}
  deleteId=null
- }){Text(pm[5])}},dismissButton={TextButton(onClick={deleteId=null}){Text(pm[6])}}) }
+ }){MakeitActionLabel("🗑️",pm[5])}},dismissButton={TextButton(onClick={deleteId=null}){Text(pm[6])}}) }
  if(openProjects){
  Text(pm[0],style=MaterialTheme.typography.headlineMedium)
  for(file in projects){
@@ -312,7 +312,7 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  copy.put("image",id+".png").put("name",name+" (2)")
  writeProject(java.io.File(dir,id+".json"),copy);refresh++
  }.onFailure{status=extra[3]}}){Text(pm[4])}
- TextButton(onClick={deleteId=file.nameWithoutExtension}){Text(pm[5])}
+ TextButton(onClick={deleteId=file.nameWithoutExtension}){MakeitActionLabel("🗑️",pm[5])}
  }
  }
  }
@@ -320,7 +320,7 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  }
 
  OutlinedTextField(projectName,{projectName=it},label={Text(pm[1])},singleLine=true,modifier=Modifier.fillMaxWidth())
- Button(onClick={replaceDraft{picker.launch("image/*")}},modifier=Modifier.fillMaxWidth()){Text(t[1])}
+ Button(onClick={replaceDraft{picker.launch("image/*")}},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("🖼️",t[1])}
  if(bitmap!=null&&!readyTemplate){
  Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(isolate,{isolate=it;if(it)outline=true});Text(seg[0])}
  if(isolate){
@@ -350,12 +350,12 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  }
  }
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
- OutlinedButton(enabled=strokes.isNotEmpty(),onClick={val n=if(groups.isEmpty())1 else groups.removeAt(groups.lastIndex);redo.add(strokes.takeLast(n));repeat(n){strokes.removeAt(strokes.lastIndex)}}){Text(more[0])}
- OutlinedButton(enabled=redo.isNotEmpty(),onClick={val group=redo.removeAt(redo.lastIndex);strokes.addAll(group);groups.add(group.size)}){Text(more[1])}
+ OutlinedButton(enabled=strokes.isNotEmpty(),onClick={val n=if(groups.isEmpty())1 else groups.removeAt(groups.lastIndex);redo.add(strokes.takeLast(n));repeat(n){strokes.removeAt(strokes.lastIndex)}}){MakeitActionLabel("↶",more[0])}
+ OutlinedButton(enabled=redo.isNotEmpty(),onClick={val group=redo.removeAt(redo.lastIndex);strokes.addAll(group);groups.add(group.size)}){MakeitActionLabel("↷",more[1])}
  }
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
- OutlinedButton(onClick={holeMode=1}){Text(more[2])}
- OutlinedButton(onClick={holeMode=2}){Text(more[3])}
+ OutlinedButton(onClick={holeMode=1}){MakeitActionLabel("○",more[2])}
+ OutlinedButton(onClick={holeMode=2}){MakeitActionLabel("⬭",more[3])}
  }
  if(holeMode!=0){
  var cx by remember { mutableStateOf(0.5f) }
@@ -409,8 +409,8 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
     }
    }
   }
-  Button(enabled=bitmap!=null&&!busy,onClick={saveCurrent{}},modifier=Modifier.fillMaxWidth()){Text(more[5])}
-  Button(enabled=preview!=null&&!busy&&!processing&&!emptyContour&&(!outline||processed!=null)&&layout.count<=400,onClick={preparePdf()},modifier=Modifier.fillMaxWidth()){Text(extra[1])}
+  Button(enabled=bitmap!=null&&!busy,onClick={saveCurrent{}},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("💾",more[5])}
+  Button(enabled=preview!=null&&!busy&&!processing&&!emptyContour&&(!outline||processed!=null)&&layout.count<=400,onClick={preparePdf()},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("🖨️",extra[1])}
  }
  if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
  if(status.isNotEmpty()) Text(status)
