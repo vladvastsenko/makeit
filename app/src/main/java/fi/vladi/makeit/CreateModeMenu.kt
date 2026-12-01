@@ -4,6 +4,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private val modes=mapOf(
 "en" to "Cutting template|Paint by numbers|Full-size printing",
@@ -24,13 +25,13 @@ private val modes=mapOf(
 internal fun CreateModeMenu(lang:String,comingSoon:String,slotTitle:String?=null,onSelect:(Int)->Unit){
  val titles=(modes[lang]?:modes.getValue("en")).split('|')+listOfNotNull(slotTitle)
  titles.forEachIndexed { i,title ->
-  Card(onClick={onSelect(i)},modifier=Modifier.fillMaxWidth()){
-   Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-    if(i==3) androidx.compose.foundation.Canvas(Modifier.size(32.dp)){
+  Card(onClick={onSelect(i)},modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=listOf(androidx.compose.ui.graphics.Color(0xFFFFD9B8),androidx.compose.ui.graphics.Color(0xFFD8E7DC),androidx.compose.ui.graphics.Color(0xFFDCE4F4),androidx.compose.ui.graphics.Color(0xFFF6DDBD))[i]),shape=androidx.compose.foundation.shape.RoundedCornerShape(24.dp)){
+   Row(Modifier.fillMaxWidth().heightIn(min=100.dp).padding(20.dp),horizontalArrangement=Arrangement.spacedBy(20.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+    if(i==3) androidx.compose.foundation.Canvas(Modifier.size(56.dp)){
  val w=size.width;val h=size.height;val p=androidx.compose.ui.graphics.Path().apply{moveTo(w*.5f,h*.05f);lineTo(w*.95f,h*.28f);lineTo(w*.95f,h*.75f);lineTo(w*.5f,h*.98f);lineTo(w*.05f,h*.75f);lineTo(w*.05f,h*.28f);close();moveTo(w*.05f,h*.28f);lineTo(w*.5f,h*.52f);lineTo(w*.95f,h*.28f);moveTo(w*.5f,h*.52f);lineTo(w*.5f,h*.98f)}
  drawPath(p,androidx.compose.ui.graphics.Color(0xFF243B35),style=androidx.compose.ui.graphics.drawscope.Stroke(width=2.dp.toPx()))
- }else Text(listOf("✂","▦","▣")[i],style=MaterialTheme.typography.headlineLarge)
-    Text(title,style=MaterialTheme.typography.titleLarge)
+ }else Text(listOf("✂️","🎨","🖨️")[i],fontSize=48.sp)
+    Text(title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
    }
   }
  }
