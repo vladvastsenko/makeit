@@ -25,7 +25,7 @@ internal fun slotPart(id:Int,w:Float,h:Float,gap:Float,top:Boolean,custom:Path?=
 }
 internal fun slotTiles(layout:SheetLayout,path:Path,gap:Float):List<Pair<Int,Int>>{
  val w=layout.width.toFloat();val h=layout.height.toFloat()
- val lines=Path(path).apply{for(x in listOf(w/2-gap/2,w/2+gap/2)){moveTo(x,0f);lineTo(x,h)};moveTo(w/2-gap/2,h/2);lineTo(w/2+gap/2,h/2)}
+ val slots=Path().apply{addRect(w/2-gap/2,0f,w/2+gap/2,h,Path.Direction.CW)};check(slots.op(path,Path.Op.INTERSECT));val lines=Path(path).apply{addPath(slots);moveTo(w/2-gap/2,h/2);lineTo(w/2+gap/2,h/2)}
  val stroke=Path();Paint().apply{style=Paint.Style.STROKE;strokeWidth=.5f}.getFillPath(lines,stroke)
  return (0 until layout.rows).flatMap{row->(0 until layout.columns).map{col->row to col}}.filter{(row,col)->
  val x=(col*layout.stepX).toFloat();val y=(row*layout.stepY).toFloat()
@@ -51,9 +51,9 @@ internal fun exportSlots(id:Int,layout:SheetLayout,gap:Float,out:OutputStream,cu
  paint.style=Paint.Style.STROKE;paint.strokeWidth=.25f;c.drawPath(path,paint);c.save();c.clipPath(path);paint.pathEffect=DashPathEffect(floatArrayOf(3f,1.5f),0f);for(x in listOf(w/2-gap/2,w/2+gap/2))c.drawLine(x,0f,x,h,paint);c.drawLine(w/2-gap/2,h/2,w/2+gap/2,h/2,paint);paint.pathEffect=null;paint.style=Paint.Style.FILL;paint.textSize=4f;c.drawText("B",w/2+gap/2+2f,h*.35f,paint);c.drawText("A",w/2+gap/2+2f,h*.65f,paint);c.restore();c.restore()
  paint.style=Paint.Style.STROKE;paint.color=Color.GRAY;paint.strokeWidth=.15f
  paint.pathEffect=DashPathEffect(floatArrayOf(1f,2f),0f);c.drawRect(10f,10f,10f+layout.usableW,10f+layout.usableH,paint);paint.pathEffect=null
- // Trim the incoming sheet at the midpoint of the overlap, leaving 5 mm of duplicated drawing.
- if((row to col-1) in tileSet){paint.pathEffect=DashPathEffect(floatArrayOf(4f,1f,1f,1f),0f);c.drawLine(15f,10f,15f,10f+layout.usableH,paint);paint.pathEffect=null}
- if((row-1 to col) in tileSet){paint.pathEffect=DashPathEffect(floatArrayOf(4f,1f,1f,1f),0f);c.drawLine(10f,15f,10f+layout.usableW,15f,paint);paint.pathEffect=null}
+ // Trim incoming left/top margin at the start of the overlap; registration crosses remain intact.
+ if((row to col-1) in tileSet){paint.pathEffect=DashPathEffect(floatArrayOf(4f,1f,1f,1f),0f);c.drawLine(10f,10f,10f,10f+layout.usableH,paint);paint.pathEffect=null}
+ if((row-1 to col) in tileSet){paint.pathEffect=DashPathEffect(floatArrayOf(4f,1f,1f,1f),0f);c.drawLine(10f,10f,10f+layout.usableW,10f,paint);paint.pathEffect=null}
  for(y in listOf(35f,10f+layout.usableH-25f)){
  if((row to col-1) in tileSet)cross(c,15f,y)
  if((row to col+1) in tileSet)cross(c,15f+layout.stepX,y)
@@ -62,7 +62,7 @@ internal fun exportSlots(id:Int,layout:SheetLayout,gap:Float,out:OutputStream,cu
  if((row-1 to col) in tileSet)cross(c,x,15f)
  if((row+1 to col) in tileSet)cross(c,x,15f+layout.stepY)
  }
- paint.color=Color.BLACK;paint.style=Paint.Style.FILL;paint.textSize=3f;c.drawText("10 mm overlap   /   + = +   /   - . - = cut",10f,layout.paperH-5f,paint)
+ paint.color=Color.BLACK;paint.style=Paint.Style.FILL;paint.textSize=3f;c.drawText("10 mm   /   + = +   /   - . -",10f,layout.paperH-5f,paint)
  doc.finishPage(page)
  }
  val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),tiles.size+1).create())
