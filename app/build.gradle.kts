@@ -13,6 +13,7 @@ android {
  splits { abi { isEnable = true; reset(); include("arm64-v8a"); isUniversalApk = false } }
 }
 dependencies {
+ testImplementation("junit:junit:4.13.2")
  implementation("com.google.android.gms:play-services-ads:24.7.0")
  implementation("com.google.android.ump:user-messaging-platform:3.2.0")
  implementation("org.opencv:opencv:4.10.0")

@@ -117,7 +117,7 @@ private fun slotGuide(lang:String)=mapOf("en" to "Trace the same outline twice. 
 "nb" to "Tegn av omrisset to ganger. A: skjær bare det nedre stiplede sporet. B: bare det øvre. Ikke skjær begge i samme del.",
 "da" to "Tegn omridset af to gange. A: skær kun den nederste stiplede slids. B: kun den øverste. Skær ikke begge i samme del.").let{(it[lang]?:it.getValue("en"))+"\n\n"+(slotInstructions[lang]?:slotInstructions.getValue("en"))}
 
-private fun slotJoinGuide(lang:String)=mapOf(
+internal fun slotJoinGuide(lang:String)=mapOf(
 "en" to "Overlap 10 mm. Trim the left/top paper margin on dash-dot lines. Match the crosses (+) and follow the numbered map.",
 "ru" to "Нахлёст 10 мм. Обрежьте левое/верхнее поле по штрихпунктиру. Совместите крестики (+) по схеме листов.",
 "fi" to "Limitys 10 mm. Leikkaa vasen/yläreuna pistekatkoviivaa pitkin. Kohdista ristit (+) numerokartan mukaan.",
