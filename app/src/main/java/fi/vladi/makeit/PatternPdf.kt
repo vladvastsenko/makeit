@@ -5,18 +5,7 @@ import java.io.OutputStream
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-internal class SheetLayout(val width: Double,val height: Double,val a3:Boolean,val landscape:Boolean=false,val fitOne:Boolean=false) {
- val paperW=if(landscape) (if(a3)420 else 297) else (if(a3)297 else 210)
- val paperH=if(landscape) (if(a3)297 else 210) else (if(a3)420 else 297)
- val usableW=paperW-20
- val usableH=paperH-20
- val stepX=usableW-10
- val stepY=usableH-10
- val columns=1+ceil((width-usableW).coerceAtLeast(0.0)/stepX).toInt()
- val rows=1+ceil((height-usableH).coerceAtLeast(0.0)/stepY).toInt()
- val count=columns*rows
-}
-internal fun exportPattern(bitmap:Bitmap, layout:SheetLayout, output:OutputStream, skipBlank:Boolean=true, lineMm:Float=0.5f) {
+internal fun exportPattern(bitmap:Bitmap, layout:SheetLayout, output:OutputStream, skipBlank:Boolean=true, lineMm:Float=0.5f, instructions:String=slotJoinGuide("en")) {
  require(layout.count in 1..400)
  val pt=72f/25.4f
  val doc=PdfDocument()
@@ -39,16 +28,62 @@ internal fun exportPattern(bitmap:Bitmap, layout:SheetLayout, output:OutputStrea
  }
  }
  require(tiles.isNotEmpty())
+ val tileSet=tiles.toSet()
+ // The map and calibration are always on page one, before the printable tiles.
+ run {
+ val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),1).create())
+ val c=page.canvas
+ c.scale(pt,pt)
+ paint.color=Color.BLACK
+ paint.style=Paint.Style.FILL
+ paint.textSize=6f
+ c.drawText("MAKEIT / 1:1",10f,16f,paint)
+ paint.textSize=4f
+ c.drawText("${layout.width.roundToInt()} × ${layout.height.roundToInt()} mm",10f,24f,paint)
+ val gridW=layout.originX(layout.columns-1)+layout.usableW
+ val gridH=layout.originY(layout.rows-1)+layout.usableH
+ val mapW=(layout.paperW-25f)*.49f
+ val mapH=layout.paperH-110f
+ val mapScale=minOf(mapW/gridW,mapH/gridH)
+ c.save()
+ c.translate(10f,32f)
+ c.scale(mapScale,mapScale)
+ for((i,tile) in tiles.withIndex()){
+   val (row,col)=tile
+   val x=layout.originX(col).toFloat();val y=layout.originY(row).toFloat()
+   paint.style=Paint.Style.STROKE;paint.color=Color.GRAY;paint.strokeWidth=.18f/mapScale
+   c.drawRect(x,y,x+layout.usableW,y+layout.usableH,paint)
+   paint.style=Paint.Style.FILL;paint.color=Color.BLACK;paint.textSize=3f/mapScale
+   c.drawText((i+2).toString(),x+2f/mapScale,y+4f/mapScale,paint)
+ }
+ paint.style=Paint.Style.STROKE;paint.color=Color.BLACK;paint.strokeWidth=.24f/mapScale
+ c.drawPath(vector,paint)
+ c.restore()
+ val tx=15f+mapW
+ val tp=android.text.TextPaint(paint).apply{textSize=3.5f;color=Color.BLACK;style=Paint.Style.FILL}
+ val guide="2–${tiles.size+1} / ${if(layout.a3)"A3" else "A4"} / 100%\n\n"+instructions
+ val text=android.text.StaticLayout.Builder.obtain(guide,0,guide.length,tp,(layout.paperW-tx-10).toInt()).build()
+ c.save();c.translate(tx,32f);text.draw(c);c.restore()
+ paint.style=Paint.Style.STROKE;paint.strokeWidth=.2f
+ val y=layout.paperH-30f
+ c.drawLine(15f,y,115f,y,paint)
+ for(x in listOf(15f,115f))c.drawLine(x,y-2f,x,y+2f,paint)
+ c.drawRect(140f,y-50f,190f,y,paint)
+ paint.style=Paint.Style.FILL;paint.textSize=3.8f
+ c.drawText("100 mm / 100%",15f,y+7f,paint)
+ c.drawText("50 × 50 mm",140f,y+7f,paint)
+ doc.finishPage(page)
+ }
  for((i,tile) in tiles.withIndex()) {
  val (row,col)=tile
- val index=i+1
+ val index=i+2
  val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),index).create())
  val c=page.canvas
  c.save()
  c.scale(pt,pt)
  c.clipRect(10f,10f,10f+layout.usableW,10f+layout.usableH)
- val x=10f-col*layout.stepX
- val y=10f-row*layout.stepY
+ val x=layout.pageX(0f,col)
+ val y=layout.pageY(0f,row)
  c.translate(x,y)
  paint.color=Color.BLACK
  paint.style=Paint.Style.STROKE
@@ -62,22 +97,32 @@ internal fun exportPattern(bitmap:Bitmap, layout:SheetLayout, output:OutputStrea
  paint.color=Color.BLACK
  paint.style=Paint.Style.STROKE
  paint.strokeWidth=0.2f
+ paint.pathEffect=DashPathEffect(floatArrayOf(1f,2f),0f)
  c.drawRect(10f,10f,10f+layout.usableW,10f+layout.usableH,paint)
+ paint.color=Color.GRAY
+ paint.pathEffect=DashPathEffect(floatArrayOf(4f,1f,1f,1f),0f)
+ if((row to col-1) in tileSet)c.drawLine(10f,10f,10f,10f+layout.usableH,paint)
+ if((row-1 to col) in tileSet)c.drawLine(10f,10f,10f+layout.usableW,10f,paint)
+ paint.pathEffect=null
+ fun cross(x:Float,y:Float){
+   c.drawLine(x-2f,y,x+2f,y,paint)
+   c.drawLine(x,y-2f,x,y+2f,paint)
+ }
+ for(y in listOf(35f,10f+layout.usableH-25f)){
+   if((row to col-1) in tileSet)cross(15f,y)
+   if((row to col+1) in tileSet)cross(15f+layout.stepX,y)
+ }
+ for(x in listOf(35f,10f+layout.usableW-25f)){
+   if((row-1 to col) in tileSet)cross(x,15f)
+   if((row+1 to col) in tileSet)cross(x,15f+layout.stepY)
+ }
+ paint.color=Color.BLACK
  paint.style=Paint.Style.FILL
  paint.textSize=3f
- c.drawText("$index / ${tiles.size}   R${row+1} C${col+1}   100%",10f,7f,paint)
+ c.drawText("$index / ${tiles.size+1}   R${row+1} C${col+1}   100%",10f,7f,paint)
  c.restore()
  doc.finishPage(page)
  }
- val page=doc.startPage(PdfDocument.PageInfo.Builder((layout.paperW*pt).roundToInt(),(layout.paperH*pt).roundToInt(),tiles.size+1).create())
- page.canvas.scale(pt,pt)
- paint.style=Paint.Style.STROKE
- paint.strokeWidth=0.2f
- page.canvas.drawRect(20f,20f,70f,70f,paint)
- paint.style=Paint.Style.FILL
- paint.textSize=4f
- page.canvas.drawText("50 × 50 mm / 100%",20f,78f,paint)
- doc.finishPage(page)
  doc.writeTo(output)
  output.flush()
  } finally { doc.close() }
