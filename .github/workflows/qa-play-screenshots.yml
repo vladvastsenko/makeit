@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 7ce65e0543579748d4de42650ddabfdd392cf49b
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -69,8 +71,24 @@ jobs:
                       return
                   time.sleep(1)
               raise RuntimeError([n.get('text') for n in rt.iter('node') if n.get('text')])
+          def has(n, label):
+              return any(label in (n.get(attr) or '') for attr in ('text','content-desc'))
+          def nav(label):
+              choose(lambda n: has(n,label) and int(re.findall(r'\d+',n.get('bounds'))[1])>=1500)
           def text(label, *, bottom=False):
-              choose(lambda n: n.get('text')==label and (not bottom or int(re.findall(r'\d+',n.get('bounds'))[1])>=1500))
+              if bottom:
+                  nav(label)
+              else:
+                  choose(lambda n: has(n,label))
+          def scroll_until(label, attempts=14):
+              for _ in range(attempts):
+                  rt = root()
+                  visible = [n for n in rt.iter('node') if has(n,label) and int(re.findall(r'\d+',n.get('bounds'))[3])<=1750]
+                  if visible:
+                      return
+                  adb('shell','input','swipe','530','1430','530','445','360')
+                  time.sleep(0.35)
+              raise RuntimeError('Not found when scrolling: '+label)
           def capture(name, label):
               time.sleep(1)
               rt=root()
@@ -86,9 +104,22 @@ jobs:
           capture('02-create-modes','Cutting template')
           text('Ideas',bottom=True)
           capture('03-idea-catalog','With animals')
-          choose(lambda n: (n.get('content-desc') or '').startswith('With animals '))
+          text('With animals 1')
           text('Cutting template')
+          time.sleep(2)
           capture('04-cutting-editor','Pattern editor')
+          try:
+              nav('Ideas')
+              scroll_until('Tree')
+              text('Tree')
+              scroll_until('PDF:')
+              capture('05-3d-cut-parts','PDF:')
+              scroll_until('Export PDF')
+              text('Export PDF')
+              time.sleep(3)
+              capture('06-pdf-assembly-guide','PDF preview')
+          except Exception as exc:
+              print('Optional 3D fixture:', exc)
           PY
           CAPTURE
       - uses: reactivecircus/android-emulator-runner@v2
