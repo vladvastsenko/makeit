@@ -28,6 +28,9 @@ jobs:
           cp iconka.png app/src/main/res/drawable-nodpi/makeit_icon.png
           cp background.png app/src/main/res/drawable-nodpi/makeit_background.png
           sed -i 's/include("arm64-v8a")/include("x86_64")/' app/build.gradle.kts
+          # Eliminate network consent/ad overlays only in the ephemeral screenshot APK.
+          sed -i 's/if(guest)ads.start()/if(false \&\& guest)ads.start()/' app/src/main/java/fi/vladi/makeit/MainActivity.kt
+          grep -F 'if(false && guest)ads.start()' app/src/main/java/fi/vladi/makeit/MainActivity.kt
           gradle :app:assembleDebug --stacktrace
           test -s app/build/outputs/apk/debug/app-x86_64-debug.apk
       - name: Enable the Android emulator
@@ -57,8 +60,17 @@ jobs:
           def adb(*args, binary=False):
               return sp.check_output(['adb', *args], text=not binary)
           def root():
-              adb('shell','uiautomator','dump','/sdcard/capture.xml')
-              return ET.fromstring(adb('exec-out','cat','/sdcard/capture.xml'))
+              for _ in range(4):
+                  adb('shell','rm','-f','/sdcard/capture.xml')
+                  adb('shell','uiautomator','dump','/sdcard/capture.xml')
+                  try:
+                      rt=ET.fromstring(adb('exec-out','cat','/sdcard/capture.xml'))
+                      if any(n.get('package')=='fi.vladi.makeit' for n in rt.iter('node')):
+                          return rt
+                  except (ET.ParseError,sp.CalledProcessError):
+                      pass
+                  time.sleep(0.7)
+              raise RuntimeError('No fresh MakeIt accessibility tree')
           def choose(pred):
               for _ in range(5):
                   rt = root()
@@ -93,7 +105,7 @@ jobs:
               time.sleep(1)
               rt=root()
               assert any(label in (n.get('text') or '') for n in rt.iter('node')), label
-              assert not any('Test Ad' in ((n.get('text') or '')+(n.get('content-desc') or '')) for n in rt.iter('node'))
+              assert not any('Test Ad' in ((n.get('text') or '')+(n.get('content-desc') or '')) for n in rt.iter('node')), 'Unexpected ad overlay'
               data=adb('exec-out','screencap','-p',binary=True)
               assert data[:8]==b'\x89PNG\r\n\x1a\n'
               assert int.from_bytes(data[16:20],'big')==1080 and int.from_bytes(data[20:24],'big')==1920
@@ -109,15 +121,20 @@ jobs:
           time.sleep(2)
           capture('04-cutting-editor','Pattern editor')
           try:
+              scroll_until('Keep proportions', 6)
+              capture('05-cutting-outline','Keep proportions')
+          except Exception as exc:
+              print('Optional cutting outline:', exc)
+          try:
               nav('Ideas')
               scroll_until('Tree')
               text('Tree')
               scroll_until('PDF:')
-              capture('05-3d-cut-parts','PDF:')
+              capture('06-3d-cut-parts','PDF:')
               scroll_until('Export PDF')
               text('Export PDF')
               time.sleep(3)
-              capture('06-pdf-assembly-guide','PDF preview')
+              capture('07-pdf-assembly-guide','PDF preview')
           except Exception as exc:
               print('Optional 3D fixture:', exc)
           PY
