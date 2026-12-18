@@ -1,0 +1,104 @@
+name: MakeIt Play screenshot capture
+on:
+  push:
+    branches: ['qa/makeit-play-screenshots']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK for this emulator only
+        run: |
+          set -eux
+          mkdir -p app/src/main/res/drawable-nodpi
+          cp fon.png app/src/main/res/drawable-nodpi/welcome_background.png
+          cp iconka.png app/src/main/res/drawable-nodpi/makeit_icon.png
+          cp background.png app/src/main/res/drawable-nodpi/makeit_background.png
+          sed -i 's/include("arm64-v8a")/include("x86_64")/' app/build.gradle.kts
+          gradle :app:assembleDebug --stacktrace
+          test -s app/build/outputs/apk/debug/app-x86_64-debug.apk
+      - name: Enable the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install app/build/outputs/apk/debug/app-x86_64-debug.apk
+            adb shell wm size 1080x1920
+            adb shell wm density 420
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell settings put global sysui_demo_allowed 1
+            adb shell am broadcast -a com.android.systemui.demo -e command enter
+            adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1000
+            adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+            adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+            adb shell am start -W -n fi.vladi.makeit/.MainActivity
+            mkdir -p screenshots
+            python3 - <<'PY'
+            import re, subprocess as sp, time, xml.etree.ElementTree as ET
+            from pathlib import Path
+            def adb(*args, binary=False):
+                return sp.check_output(['adb', *args], text=not binary)
+            def root():
+                adb('shell','uiautomator','dump','/sdcard/capture.xml')
+                return ET.fromstring(adb('exec-out','cat','/sdcard/capture.xml'))
+            def choose(pred):
+                for _ in range(5):
+                    rt = root()
+                    matches = [n for n in rt.iter('node') if pred(n)]
+                    if matches:
+                        n=matches[0]
+                        x,y,xx,yy=map(int,re.findall(r'\d+',n.get('bounds')))
+                        adb('shell','input','tap',str((x+xx)//2),str((y+yy)//2))
+                        time.sleep(1.1)
+                        return
+                    time.sleep(1)
+                raise RuntimeError([n.get('text') for n in rt.iter('node') if n.get('text')])
+            def text(label, *, bottom=False):
+                choose(lambda n: n.get('text')==label and (not bottom or int(re.findall(r'\d+',n.get('bounds'))[1])>=1600))
+            def capture(name, label):
+                time.sleep(1)
+                rt=root()
+                assert any(label in (n.get('text') or '') for n in rt.iter('node')), label
+                assert not any('Test Ad' in ((n.get('text') or '')+(n.get('content-desc') or '')) for n in rt.iter('node'))
+                data=adb('exec-out','screencap','-p',binary=True)
+                assert data[:8]==b'\x89PNG\r\n\x1a\n'
+                assert int.from_bytes(data[16:20],'big')==1080 and int.from_bytes(data[20:24],'big')==1920
+                Path('screenshots',name+'.png').write_bytes(data)
+            text('Start')
+            capture('01-home','From idea to reality')
+            text('Create',bottom=True)
+            capture('02-create-modes','Cutting template')
+            text('Ideas',bottom=True)
+            capture('03-idea-catalog','With animals')
+            choose(lambda n: (n.get('content-desc') or '').startswith('With animals '))
+            text('Cutting template')
+            capture('04-cutting-editor','PDF')
+            PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: makeit-play-phone-en
+          path: screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 7
