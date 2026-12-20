@@ -39,7 +39,7 @@ private val paintLabels=mapOf(
 "nb" to "Velg bilde|Farger|Detaljer|Minste område|Opprett|Fargevisning|Bredde (cm)|Høyde (cm)|Eksporter PDF|Behandler|Ferdig|Feil",
 "da" to "Vælg billede|Farver|Detaljer|Mindste område|Opret|Farvevisning|Bredde (cm)|Højde (cm)|Eksportér PDF|Behandler|Færdig|Fejl")
 @Composable
-internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedIdea:Int?=null,creativeId:String?=null){
+internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedIdea:Int?=null,creativeId:String?=null,onCompleted:()->Unit={}){
  val t=(paintLabels[lang]?:paintLabels.getValue("en")).split('|')
  val context=LocalContext.current;val scope=rememberCoroutineScope()
  var isolated by remember{mutableStateOf<Bitmap?>(null)}
@@ -126,7 +126,7 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  val saveLabel=mapOf("en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").getValue(lang)
  var projectName by remember{mutableStateOf("")}
  OutlinedTextField(projectName,{projectName=it},label={MakeitActionLabel("💾",saveLabel)},singleLine=true,enabled=!busy)
- Button(onClick={val b=source?:return@Button;val mask=isolated;val j=org.json.JSONObject().put("name",projectName.ifBlank{if(fullColor)"Color" else "Painting"}).put("fullColor",fullColor).put("width",width).put("height",height).put("a3",a3).put("lineMm",lineMm.toDouble()).put("landscape",landscape).put("fitOne",fitOne).put("colors",colors).put("detail",detail).put("minimum",minimum);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,b,mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=!busy&&source!=null&&layout!=null){MakeitActionLabel("💾",saveLabel)}
+ Button(onClick={val b=source?:return@Button;val mask=isolated;val j=org.json.JSONObject().put("name",projectName.ifBlank{if(fullColor)"Color" else "Painting"}).put("fullColor",fullColor).put("width",width).put("height",height).put("a3",a3).put("lineMm",lineMm.toDouble()).put("landscape",landscape).put("fitOne",fitOne).put("colors",colors).put("detail",detail).put("minimum",minimum);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,b,mask,j)};status=t[10];onCompleted()}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=!busy&&source!=null&&layout!=null){MakeitActionLabel("💾",saveLabel)}
  if(busy){CircularProgressIndicator();Text(t[9])}
  if(status.isNotEmpty())Text(status)
 }

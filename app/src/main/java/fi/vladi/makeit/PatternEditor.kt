@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 
 @Composable
-fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:String?=null, onOpenProject:(String)->Unit={}, selectedIdea:Int?=null) {
+fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:String?=null, onOpenProject:(String)->Unit={}, selectedIdea:Int?=null, onCompleted:()->Unit={}) {
  val t = editorLabels[lang] ?: editorLabels.getValue("en")
  val context = LocalContext.current
  var uri by remember { mutableStateOf<Uri?>(null) }
@@ -251,7 +251,7 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  try{check(b.compress(Bitmap.CompressFormat.PNG,100,out));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
  writeProject(java.io.File(dir,id+".json"),json)
  }
- projectId=id;refresh++;status=more[6];busy=false;after()
+ projectId=id;refresh++;status=more[6];busy=false;onCompleted();after()
  }catch(e:Exception){status=extra[3]}finally{busy=false}
  }
  }

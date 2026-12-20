@@ -9,10 +9,17 @@ android {
  compileSdk = 35
  defaultConfig { applicationId = "fi.vladi.makeit"; minSdk = 24; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
  sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/ideaAssets"))
- buildFeatures { compose = true }
+ buildFeatures { compose = true; buildConfig = true }
+ val interstitialId = providers.environmentVariable("MAKEIT_ADMOB_INTERSTITIAL_ID").orElse("").get()
+ require(interstitialId.isBlank() || interstitialId.matches(Regex("ca-app-pub-[0-9]+/[0-9]+"))) { "Invalid MakeIt interstitial unit ID" }
+ buildTypes {
+  debug { buildConfigField("String", "INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"") }
+  release { buildConfigField("String", "INTERSTITIAL_ID", "\"$interstitialId\"") }
+ }
  splits { abi { isEnable = true; reset(); include("arm64-v8a"); isUniversalApk = false } }
 }
 dependencies {
+ testImplementation("junit:junit:4.13.2")
  implementation("com.google.android.gms:play-services-ads:24.7.0")
  implementation("com.google.android.ump:user-messaging-platform:3.2.0")
  implementation("org.opencv:opencv:4.10.0")
