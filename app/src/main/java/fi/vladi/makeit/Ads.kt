@@ -71,7 +71,7 @@ private const val TEST_BANNER="ca-app-pub-3940256099942544/9214589741"
  BoxWithConstraints(Modifier.fillMaxWidth()){
   val width=maxWidth.value.toInt().coerceAtLeast(1)
   val view=remember(width){AdView(context).apply{
-   adUnitId=TEST_BANNER
+   adUnitId=if(BuildConfig.DEBUG)TEST_BANNER else LIVE_BANNER
    setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context,width))
    loadAd(AdRequest.Builder().build())
   }}

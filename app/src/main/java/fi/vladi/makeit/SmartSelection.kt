@@ -7,6 +7,14 @@ import org.opencv.core.*
 import org.opencv.imgproc.Imgproc
 
 internal fun smartSelection(source:Bitmap,left:Float,top:Float,right:Float,bottom:Float,tolerance:Int):Bitmap {
+ return try {
+  smartSelectionOpenCv(source,left,top,right,bottom,tolerance)
+ } catch(e:LinkageError) {
+  isolatePattern(source,left,top,right,bottom,tolerance)
+ }
+}
+
+private fun smartSelectionOpenCv(source:Bitmap,left:Float,top:Float,right:Float,bottom:Float,tolerance:Int):Bitmap {
  if(!OpenCVLoader.initLocal()) return isolatePattern(source,left,top,right,bottom,tolerance)
  val rgba=Mat();val rgb=Mat();val mask=Mat();val bg=Mat();val fg=Mat();val binary=Mat();val labels=Mat();val stats=Mat();val centers=Mat();val largest=Mat();val hierarchy=Mat()
  val contours=ArrayList<MatOfPoint>()
