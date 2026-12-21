@@ -24,6 +24,17 @@ import kotlinx.coroutines.*
 import kotlin.math.roundToInt
 
 private val paintLabels=mapOf(
+"nl" to "Afbeelding kiezen|Kleuren|Details|Kleinste gebied|Genereren|Kleurvoorbeeld|Breedte (cm)|Hoogte (cm)|PDF exporteren|Verwerken|Gereed|Fout",
+"pt" to "Escolher imagem|Cores|Detalhe|Região mínima|Gerar|Pré-visualização a cores|Largura (cm)|Altura (cm)|Exportar PDF|A processar|Concluído|Erro",
+"cs" to "Vybrat obrázek|Barvy|Detail|Minimální oblast|Vytvořit|Barevný náhled|Šířka (cm)|Výška (cm)|Exportovat PDF|Zpracování|Hotovo|Chyba",
+"sk" to "Vybrať obrázok|Farby|Detail|Minimálna oblasť|Vytvoriť|Farebný náhľad|Šírka (cm)|Výška (cm)|Exportovať PDF|Spracovanie|Hotovo|Chyba",
+"hu" to "Kép kiválasztása|Színek|Részletesség|Legkisebb terület|Létrehozás|Színes előnézet|Szélesség (cm)|Magasság (cm)|PDF exportálása|Feldolgozás|Kész|Hiba",
+"ro" to "Alege imaginea|Culori|Detalii|Regiune minimă|Generează|Previzualizare color|Lățime (cm)|Înălțime (cm)|Exportă PDF|Procesare|Gata|Eroare",
+"bg" to "Избери изображение|Цветове|Детайлност|Минимална област|Генерирай|Цветен преглед|Ширина (см)|Височина (см)|Експорт на PDF|Обработка|Готово|Грешка",
+"hr" to "Odaberi sliku|Boje|Detalji|Najmanje područje|Generiraj|Pregled u boji|Širina (cm)|Visina (cm)|Izvezi PDF|Obrada|Gotovo|Pogreška",
+"sl" to "Izberi sliko|Barve|Podrobnosti|Najmanjše območje|Ustvari|Barvni predogled|Širina (cm)|Višina (cm)|Izvozi PDF|Obdelava|Končano|Napaka",
+"el" to "Επιλογή εικόνας|Χρώματα|Λεπτομέρεια|Ελάχιστη περιοχή|Δημιουργία|Έγχρωμη προεπισκόπηση|Πλάτος (cm)|Ύψος (cm)|Εξαγωγή PDF|Επεξεργασία|Έτοιμο|Σφάλμα",
+"uk" to "Вибрати зображення|Кольори|Деталізація|Мінімальна область|Створити|Кольоровий перегляд|Ширина (см)|Висота (см)|Експорт PDF|Обробка|Готово|Помилка",
 "en" to "Choose image|Colors|Detail|Minimum region|Generate|Color preview|Width (cm)|Height (cm)|Export PDF|Processing|Done|Error",
 "ru" to "Выбрать изображение|Цвета|Детализация|Минимальный фрагмент|Создать|Цветной вид|Ширина (см)|Высота (см)|Экспорт PDF|Обработка|Готово|Ошибка",
 "fi" to "Valitse kuva|Värit|Yksityiskohdat|Pienin alue|Luo|Väriesikatselu|Leveys (cm)|Korkeus (cm)|Vie PDF|Käsitellään|Valmis|Virhe",
@@ -43,11 +54,33 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  val t=(paintLabels[lang]?:paintLabels.getValue("en")).split('|')
  val context=LocalContext.current;val scope=rememberCoroutineScope()
  var isolated by remember{mutableStateOf<Bitmap?>(null)}
- val removeLabel=mapOf("en" to "Remove background","ru" to "Удалить фон","fi" to "Poista tausta","et" to "Eemalda taust","sv" to "Ta bort bakgrund","de" to "Hintergrund entfernen","fr" to "Supprimer le fond","pl" to "Usuń tło","es" to "Eliminar fondo","it" to "Rimuovi sfondo","lv" to "Noņemt fonu","lt" to "Pašalinti foną","nb" to "Fjern bakgrunn","da" to "Fjern baggrund").getValue(lang)
+ val removeLabel=mapOf("nl" to "Achtergrond verwijderen",
+"pt" to "Remover fundo",
+"cs" to "Odstranit pozadí",
+"sk" to "Odstrániť pozadie",
+"hu" to "Háttér eltávolítása",
+"ro" to "Elimină fundalul",
+"bg" to "Премахни фона",
+"hr" to "Ukloni pozadinu",
+"sl" to "Odstrani ozadje",
+"el" to "Αφαίρεση φόντου",
+"uk" to "Видалити фон",
+"en" to "Remove background","ru" to "Удалить фон","fi" to "Poista tausta","et" to "Eemalda taust","sv" to "Ta bort bakgrund","de" to "Hintergrund entfernen","fr" to "Supprimer le fond","pl" to "Usuń tło","es" to "Eliminar fondo","it" to "Rimuovi sfondo","lv" to "Noņemt fonu","lt" to "Pašalinti foną","nb" to "Fjern bakgrunn","da" to "Fjern baggrund").getValue(lang)
  var source by remember{mutableStateOf<Bitmap?>(null)}
  var result by remember{mutableStateOf<NumberPainting?>(null)}
  var lineMm by remember{mutableStateOf(0.25f)}
- val complexityLabels=mapOf("en" to "Easy|Medium|Hard|Line width","ru" to "Простая|Средняя|Сложная|Толщина линий","fi" to "Helppo|Keskitaso|Vaikea|Viivan paksuus","et" to "Lihtne|Keskmine|Raske|Joone paksus","sv" to "Enkel|Medel|Svår|Linjebredd","de" to "Einfach|Mittel|Schwer|Linienbreite","fr" to "Facile|Moyen|Difficile|Épaisseur du trait","pl" to "Łatwa|Średnia|Trudna|Grubość linii","es" to "Fácil|Media|Difícil|Grosor de línea","it" to "Facile|Media|Difficile|Spessore linea","lv" to "Viegla|Vidēja|Grūta|Līnijas biezums","lt" to "Lengva|Vidutinė|Sunki|Linijos storis","nb" to "Enkel|Middels|Vanskelig|Linjetykkelse","da" to "Let|Mellem|Svær|Linjetykkelse").getValue(lang).split('|')
+ val complexityLabels=mapOf("nl" to "Makkelijk|Gemiddeld|Moeilijk|Lijnbreedte",
+"pt" to "Fácil|Médio|Difícil|Largura da linha",
+"cs" to "Snadné|Střední|Obtížné|Šířka čáry",
+"sk" to "Ľahké|Stredné|Ťažké|Šírka čiary",
+"hu" to "Könnyű|Közepes|Nehéz|Vonalvastagság",
+"ro" to "Ușor|Mediu|Dificil|Grosimea liniei",
+"bg" to "Лесно|Средно|Трудно|Дебелина на линията",
+"hr" to "Lako|Srednje|Teško|Debljina linije",
+"sl" to "Lahko|Srednje|Težko|Debelina črte",
+"el" to "Εύκολο|Μέτριο|Δύσκολο|Πάχος γραμμής",
+"uk" to "Легко|Середньо|Складно|Товщина лінії",
+"en" to "Easy|Medium|Hard|Line width","ru" to "Простая|Средняя|Сложная|Толщина линий","fi" to "Helppo|Keskitaso|Vaikea|Viivan paksuus","et" to "Lihtne|Keskmine|Raske|Joone paksus","sv" to "Enkel|Medel|Svår|Linjebredd","de" to "Einfach|Mittel|Schwer|Linienbreite","fr" to "Facile|Moyen|Difficile|Épaisseur du trait","pl" to "Łatwa|Średnia|Trudna|Grubość linii","es" to "Fácil|Media|Difícil|Grosor de línea","it" to "Facile|Media|Difficile|Spessore linea","lv" to "Viegla|Vidēja|Grūta|Līnijas biezums","lt" to "Lengva|Vidutinė|Sunki|Linijos storis","nb" to "Enkel|Middels|Vanskelig|Linjetykkelse","da" to "Let|Mellem|Svær|Linjetykkelse").getValue(lang).split('|')
  var colors by remember{mutableIntStateOf(16)}
  var detail by remember{mutableIntStateOf(480)}
  var minimum by remember{mutableIntStateOf(80)}
@@ -55,7 +88,18 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  var height by remember{mutableStateOf("30")}
  var landscape by remember{mutableStateOf(false)}
  var fitOne by remember{mutableStateOf(false)}
- val printLabels=(mapOf("en" to "Portrait|Landscape|Fit on one sheet","ru" to "Книжная|Альбомная|На одном листе","fi" to "Pysty|Vaaka|Sovita yhdelle arkille","et" to "Püstpaigutus|Rõhtpaigutus|Mahuta ühele lehele","sv" to "Stående|Liggande|Anpassa till ett ark","de" to "Hochformat|Querformat|Auf ein Blatt","fr" to "Portrait|Paysage|Sur une feuille","pl" to "Pionowa|Pozioma|Na jednym arkuszu","es" to "Vertical|Horizontal|En una hoja","it" to "Verticale|Orizzontale|Su un foglio","lv" to "Portrets|Ainava|Vienā lapā","lt" to "Vertikali|Horizontali|Viename lape","nb" to "Stående|Liggende|På ett ark","da" to "Stående|Liggende|På ét ark").getValue(lang)).split('|')
+ val printLabels=(mapOf("nl" to "Staand|Liggend|Op één vel passend",
+"pt" to "Vertical|Horizontal|Ajustar a uma folha",
+"cs" to "Na výšku|Na šířku|Přizpůsobit jednomu listu",
+"sk" to "Na výšku|Na šírku|Prispôsobiť jednému listu",
+"hu" to "Álló|Fekvő|Egy lapra igazítás",
+"ro" to "Portret|Peisaj|Încadrează pe o foaie",
+"bg" to "Портретно|Пейзажно|Побиране на един лист",
+"hr" to "Uspravno|Vodoravno|Prilagodi jednom listu",
+"sl" to "Pokončno|Ležeče|Prilagodi enemu listu",
+"el" to "Κατακόρυφα|Οριζόντια|Προσαρμογή σε ένα φύλλο",
+"uk" to "Книжкова|Альбомна|На одному аркуші",
+"en" to "Portrait|Landscape|Fit on one sheet","ru" to "Книжная|Альбомная|На одном листе","fi" to "Pysty|Vaaka|Sovita yhdelle arkille","et" to "Püstpaigutus|Rõhtpaigutus|Mahuta ühele lehele","sv" to "Stående|Liggande|Anpassa till ett ark","de" to "Hochformat|Querformat|Auf ein Blatt","fr" to "Portrait|Paysage|Sur une feuille","pl" to "Pionowa|Pozioma|Na jednym arkuszu","es" to "Vertical|Horizontal|En una hoja","it" to "Verticale|Orizzontale|Su un foglio","lv" to "Portrets|Ainava|Vienā lapā","lt" to "Vertikali|Horizontali|Viename lape","nb" to "Stående|Liggende|På ett ark","da" to "Stående|Liggende|På ét ark").getValue(lang)).split('|')
  var a3 by remember{mutableStateOf(false)}
  var colorView by remember{mutableStateOf(false)}
  var busy by remember{mutableStateOf(false)}
@@ -126,7 +170,18 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
   catch(e:Exception){temp?.delete();pending=null;status=t[11];busy=false}
  }},enabled=!busy&&(if(fullColor)source!=null else result!=null)&&layout!=null&&layout.count in 1..400){MakeitActionLabel("🖨️",t[8])}
  if(showPdf)pending?.let{file->SlotPdfPreview(file,lang,onCancel={showPdf=false;pending=null;file.delete();busy=false},onSave={showPdf=false;busy=true;try{saver.launch(if(fullColor)"makeit-color.pdf" else "makeit-painting.pdf")}catch(e:Exception){pending=null;file.delete();busy=false;status=t[11]}})}
- val saveLabel=mapOf("en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").getValue(lang)
+ val saveLabel=mapOf("nl" to "Project opslaan",
+"pt" to "Guardar projeto",
+"cs" to "Uložit projekt",
+"sk" to "Uložiť projekt",
+"hu" to "Projekt mentése",
+"ro" to "Salvează proiectul",
+"bg" to "Запази проекта",
+"hr" to "Spremi projekt",
+"sl" to "Shrani projekt",
+"el" to "Αποθήκευση έργου",
+"uk" to "Зберегти проєкт",
+"en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").getValue(lang)
  OutlinedTextField(projectName,{projectName=it},label={MakeitActionLabel("💾",saveLabel)},singleLine=true,enabled=!busy)
  Button(onClick={val b=source?:return@Button;val mask=isolated;val j=org.json.JSONObject().put("name",projectName.ifBlank{if(fullColor)"Color" else "Painting"}).put("fullColor",fullColor).put("width",width).put("height",height).put("a3",a3).put("lineMm",lineMm.toDouble()).put("landscape",landscape).put("fitOne",fitOne).put("colors",colors).put("detail",detail).put("minimum",minimum);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,b,mask,j)};status=t[10];onCompleted()}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=!busy&&source!=null&&layout!=null){MakeitActionLabel("💾",saveLabel)}
  if(busy){CircularProgressIndicator();Text(t[9])}

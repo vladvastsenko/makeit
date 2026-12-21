@@ -104,8 +104,19 @@ class MainActivity : ComponentActivity() {
   }
  }
 }
-private val languages = linkedMapOf("en" to "🇬🇧 English","fi" to "🇫🇮 Suomi","et" to "🇪🇪 Eesti","ru" to "🇷🇺 Русский","sv" to "🇸🇪 Svenska","de" to "🇩🇪 Deutsch","fr" to "🇫🇷 Français","pl" to "🇵🇱 Polski","es" to "🇪🇸 Español","it" to "🇮🇹 Italiano","lv" to "🇱🇻 Latviešu","lt" to "🇱🇹 Lietuvių","nb" to "🇳🇴 Norsk bokmål","da" to "🇩🇰 Dansk")
+private val languages = linkedMapOf("en" to "🇬🇧 English","fi" to "🇫🇮 Suomi","et" to "🇪🇪 Eesti","ru" to "🇷🇺 Русский","sv" to "🇸🇪 Svenska","de" to "🇩🇪 Deutsch","fr" to "🇫🇷 Français","pl" to "🇵🇱 Polski","es" to "🇪🇸 Español","it" to "🇮🇹 Italiano","lv" to "🇱🇻 Latviešu","lt" to "🇱🇹 Lietuvių","nb" to "🇳🇴 Norsk bokmål","da" to "🇩🇰 Dansk","nl" to "🇳🇱 Nederlands","pt" to "🇵🇹 Português","cs" to "🇨🇿 Čeština","sk" to "🇸🇰 Slovenčina","hu" to "🇭🇺 Magyar","ro" to "🇷🇴 Română","bg" to "🇧🇬 Български","hr" to "🇭🇷 Hrvatski","sl" to "🇸🇮 Slovenščina","el" to "🇬🇷 Ελληνικά","uk" to "🇺🇦 Українська")
 private val translations = mapOf(
+"nl" to listOf("Start","Ideeën","Maken","Projecten","Instellingen","Taal","Doorgaan als gast","Van idee naar werkelijkheid","Binnenkort"),
+"pt" to listOf("Início","Ideias","Criar","Projetos","Definições","Idioma","Continuar como convidado","Da ideia à realidade","Em breve"),
+"cs" to listOf("Domů","Nápady","Vytvořit","Projekty","Nastavení","Jazyk","Pokračovat jako host","Od nápadu k realizaci","Již brzy"),
+"sk" to listOf("Domov","Nápady","Vytvoriť","Projekty","Nastavenia","Jazyk","Pokračovať ako hosť","Od nápadu k realizácii","Už čoskoro"),
+"hu" to listOf("Kezdőlap","Ötletek","Létrehozás","Projektek","Beállítások","Nyelv","Folytatás vendégként","Ötlettől a megvalósításig","Hamarosan"),
+"ro" to listOf("Acasă","Idei","Creează","Proiecte","Setări","Limbă","Continuă ca oaspete","De la idee la realitate","În curând"),
+"bg" to listOf("Начало","Идеи","Създай","Проекти","Настройки","Език","Продължи като гост","От идеята до реалността","Очаквайте скоро"),
+"hr" to listOf("Početna","Ideje","Izradi","Projekti","Postavke","Jezik","Nastavi kao gost","Od ideje do stvarnosti","Uskoro"),
+"sl" to listOf("Domov","Ideje","Ustvari","Projekti","Nastavitve","Jezik","Nadaljuj kot gost","Od ideje do uresničitve","Kmalu"),
+"el" to listOf("Αρχική","Ιδέες","Δημιουργία","Έργα","Ρυθμίσεις","Γλώσσα","Συνέχεια ως επισκέπτης","Από την ιδέα στην πραγματικότητα","Σύντομα"),
+"uk" to listOf("Головна","Ідеї","Створити","Проєкти","Налаштування","Мова","Продовжити як гість","Від ідеї до втілення","Незабаром"),
 "en" to listOf("Home","Ideas","Create","Projects","Settings","Language","Continue as guest","From idea to reality","Coming soon"),
 "fi" to listOf("Etusivu","Ideat","Luo","Projektit","Asetukset","Kieli","Jatka vieraana","Ideasta todeksi","Tulossa pian"),
 "et" to listOf("Avaleht","Ideed","Loo","Projektid","Seaded","Keel","Jätka külalisena","Ideest tegelikkuseks","Varsti tulemas"),
@@ -122,6 +133,17 @@ private val translations = mapOf(
 "da" to listOf("Hjem","Idéer","Opret","Projekter","Indstillinger","Sprog","Fortsæt som gæst","Fra idé til virkelighed","Kommer snart"))
 
 private val backupLabels=mapOf(
+"nl" to listOf("Back-up exporteren","Back-up importeren (kopieën)","Voltooid","Back-up mislukt","Starten"),
+"pt" to listOf("Exportar cópia de segurança","Importar cópia de segurança (cópias)","Concluído","Falha na cópia de segurança","Começar"),
+"cs" to listOf("Exportovat zálohu","Importovat zálohu (kopie)","Hotovo","Zálohování selhalo","Začít"),
+"sk" to listOf("Exportovať zálohu","Importovať zálohu (kópie)","Hotovo","Zálohovanie zlyhalo","Začať"),
+"hu" to listOf("Biztonsági mentés exportálása","Biztonsági mentés importálása (másolatok)","Kész","Sikertelen mentés","Kezdés"),
+"ro" to listOf("Exportă copia de siguranță","Importă copia de siguranță (copii)","Finalizat","Copierea de siguranță a eșuat","Începe"),
+"bg" to listOf("Експорт на резервно копие","Импорт на резервно копие (копия)","Завършено","Грешка при резервното копиране","Начало"),
+"hr" to listOf("Izvezi sigurnosnu kopiju","Uvezi sigurnosnu kopiju (kopije)","Dovršeno","Sigurnosno kopiranje nije uspjelo","Započni"),
+"sl" to listOf("Izvozi varnostno kopijo","Uvozi varnostno kopijo (kopije)","Končano","Varnostno kopiranje ni uspelo","Začni"),
+"el" to listOf("Εξαγωγή αντιγράφου ασφαλείας","Εισαγωγή αντιγράφου ασφαλείας (αντίγραφα)","Ολοκληρώθηκε","Αποτυχία αντιγράφου ασφαλείας","Έναρξη"),
+"uk" to listOf("Експорт резервної копії","Імпорт резервної копії (копії)","Завершено","Помилка резервного копіювання","Почати"),
 "en" to listOf("Export backup","Import backup (copies)","Completed","Backup operation failed","Start"),
 "fi" to listOf("Vie varmuuskopio","Tuo varmuuskopio (kopiot)","Valmis","Varmuuskopiointi epäonnistui","Aloita"),
 "et" to listOf("Ekspordi varukoopia","Impordi varukoopia (koopiad)","Valmis","Varundamine ebaõnnestus","Alusta"),
@@ -138,6 +160,17 @@ private val backupLabels=mapOf(
 "da" to listOf("Eksportér sikkerhedskopi","Importér sikkerhedskopi (kopier)","Færdig","Sikkerhedskopiering mislykkedes","Start"))
 
 private val manualLabels=mapOf(
+"nl" to listOf("Instructies","Kies een afbeelding, verwijder de achtergrond en stel de objectgrenzen in. Kies snijcontouren of gedetailleerde contouren. Controleer gaten en corrigeer lijnen handmatig. Stel de maten in cm in, kies A4 of A3, sla het project op en exporteer PDF. Druk af op 100% zonder schaling en controleer het kalibratievierkant. Projecten blijven op dit apparaat. Kies bij Maken een snijsjabloon, schilderen op nummer of kleurenafdruk. Stel voor schilderen kleuren, details en het kleinste gebied in en genereer de afbeelding. Voor kleurenafdruk kunt u de achtergrond verwijderen. Stel de maten in, sla op en exporteer."),
+"pt" to listOf("Instruções","Escolha uma imagem, remova o fundo e ajuste os limites do objeto. Selecione contornos de corte ou detalhados. Verifique os furos e corrija as linhas manualmente. Defina as dimensões em cm, escolha A4 ou A3, guarde o projeto e exporte o PDF. Imprima a 100% sem ajustar a escala e verifique o quadrado de calibração. Os projetos ficam neste dispositivo. Em Criar, escolha molde de corte, pintura por números ou impressão a cores. Para pintar, selecione cores, detalhe e região mínima e gere a imagem. Na impressão a cores pode remover o fundo. Defina as dimensões, guarde e exporte."),
+"cs" to listOf("Návod","Vyberte obrázek, odstraňte pozadí a upravte hranice objektu. Zvolte obrysy pro řezání nebo podrobné obrysy. Zkontrolujte otvory a upravte čáry ručně. Zadejte rozměry v cm, vyberte A4 nebo A3, uložte projekt a exportujte PDF. Tiskněte ve 100 % bez změny měřítka a ověřte kalibrační čtverec. Projekty zůstávají v zařízení. V části Vytvořit vyberte šablonu, malování podle čísel nebo barevný tisk. Pro malování nastavte barvy, detaily a minimální oblast a vytvořte obrázek. Při barevném tisku lze odstranit pozadí. Nastavte rozměry, uložte a exportujte."),
+"sk" to listOf("Návod","Vyberte obrázok, odstráňte pozadie a nastavte hranice objektu. Zvoľte rezné alebo detailné obrysy. Skontrolujte otvory a opravte čiary ručne. Zadajte rozmery v cm, zvoľte A4 alebo A3, uložte projekt a exportujte PDF. Tlačte na 100 % bez úpravy mierky a skontrolujte kalibračný štvorec. Projekty zostávajú v zariadení. V časti Vytvoriť zvoľte šablónu, maľovanie podľa čísel alebo farebnú tlač. Nastavte farby, detaily a najmenšiu oblasť a vytvorte obrázok. Pri farebnej tlači možno odstrániť pozadie. Nastavte rozmery, uložte a exportujte."),
+"hu" to listOf("Útmutató","Válasszon képet, távolítsa el a hátteret és állítsa be az objektum határait. Válasszon vágási vagy részletes kontúrt. Ellenőrizze a lyukakat, és kézzel javítsa a vonalakat. Adja meg a méreteket cm-ben, válasszon A4 vagy A3 formátumot, mentse a projektet és exportálja a PDF-et. Nyomtasson 100%-os méretben, és ellenőrizze a kalibráló négyzetet. A projektek az eszközön maradnak. A Létrehozás menüben válasszon sablont, számfestést vagy színes nyomtatást. Állítsa be a színeket, a részletességet és a legkisebb területet, majd hozza létre a képet. Színes nyomtatásnál eltávolítható a háttér. Adja meg a méreteket, mentsen és exportáljon."),
+"ro" to listOf("Instrucțiuni","Alegeți o imagine, eliminați fundalul și ajustați limitele obiectului. Selectați contururi de decupare sau detaliate. Verificați găurile și corectați manual liniile. Stabiliți dimensiunile în cm, alegeți A4 sau A3, salvați proiectul și exportați PDF. Imprimați la 100% fără redimensionare și verificați pătratul de calibrare. Proiectele rămân pe dispozitiv. În Creează, alegeți șablon, pictură pe numere sau imprimare color. Pentru pictură, alegeți culorile, detaliile și zona minimă, apoi generați imaginea. La imprimare color puteți elimina fundalul. Stabiliți dimensiunile, salvați și exportați."),
+"bg" to listOf("Инструкции","Изберете изображение, премахнете фона и настройте границите на обекта. Изберете контури за изрязване или подробни контури. Проверете отворите и коригирайте линиите ръчно. Задайте размерите в см, изберете A4 или A3, запазете проекта и експортирайте PDF. Печатайте на 100% без мащабиране и проверете калибрационния квадрат. Проектите се съхраняват на устройството. В Създай изберете шаблон, рисуване по номера или цветен печат. За рисуване задайте цветове, детайлност и минимална област, след което генерирайте изображението. При цветен печат можете да премахнете фона. Задайте размерите, запазете и експортирайте."),
+"hr" to listOf("Upute","Odaberite sliku, uklonite pozadinu i prilagodite granice objekta. Odaberite konture za rezanje ili detaljne konture. Provjerite otvore i ručno ispravite linije. Postavite dimenzije u cm, odaberite A4 ili A3, spremite projekt i izvezite PDF. Ispisujte na 100 % bez promjene mjerila i provjerite kalibracijski kvadrat. Projekti ostaju na uređaju. U izradi odaberite predložak, slikanje po brojevima ili ispis u boji. Za slikanje postavite boje, detalje i najmanje područje pa generirajte sliku. Pri ispisu u boji možete ukloniti pozadinu. Postavite dimenzije, spremite i izvezite."),
+"sl" to listOf("Navodila","Izberite sliko, odstranite ozadje in prilagodite meje objekta. Izberite obrise za rezanje ali podrobne obrise. Preverite odprtine in ročno popravite črte. Vnesite mere v cm, izberite A4 ali A3, shranite projekt in izvozite PDF. Tiskajte v 100 % velikosti brez prilagajanja in preverite kalibracijski kvadrat. Projekti ostanejo v napravi. V razdelku Ustvari izberite predlogo, slikanje po številkah ali barvni tisk. Pri slikanju nastavite barve, podrobnosti in najmanjše območje ter ustvarite sliko. Pri barvnem tisku lahko odstranite ozadje. Nastavite mere, shranite in izvozite."),
+"el" to listOf("Οδηγίες","Επιλέξτε εικόνα, αφαιρέστε το φόντο και ρυθμίστε τα όρια του αντικειμένου. Επιλέξτε περιγράμματα κοπής ή λεπτομερή περιγράμματα. Ελέγξτε τις οπές και διορθώστε τις γραμμές χειροκίνητα. Ορίστε διαστάσεις σε cm, επιλέξτε A4 ή A3, αποθηκεύστε το έργο και εξαγάγετε PDF. Εκτυπώστε στο 100% χωρίς αλλαγή κλίμακας και ελέγξτε το τετράγωνο βαθμονόμησης. Τα έργα παραμένουν στη συσκευή σας. Στη Δημιουργία επιλέξτε πρότυπο, ζωγραφική με αριθμούς ή έγχρωμη εκτύπωση. Για ζωγραφική, επιλέξτε χρώματα, λεπτομέρεια και ελάχιστη περιοχή και δημιουργήστε την εικόνα. Στην έγχρωμη εκτύπωση μπορείτε να αφαιρέσετε το φόντο. Ορίστε διαστάσεις, αποθηκεύστε και εξαγάγετε."),
+"uk" to listOf("Інструкція","Виберіть зображення, видаліть фон і налаштуйте межі об’єкта. Виберіть контури вирізання або детальні контури. Перевірте отвори й виправте лінії вручну. Задайте розміри в см, виберіть A4 або A3, збережіть проєкт та експортуйте PDF. Друкуйте в масштабі 100% без підгонки й перевірте калібрувальний квадрат. Проєкти зберігаються на пристрої. У розділі Створити виберіть шаблон, розфарбовування за номерами або кольоровий друк. Для розфарбовування задайте кольори, деталізацію та мінімальну область і створіть зображення. Для кольорового друку можна видалити фон. Задайте розміри, збережіть та експортуйте."),
 "en" to listOf("Instructions","Choose an image. Enable background removal and adjust the object bounds. Select cut contours or detailed contours. Check holes and correct lines manually. Set dimensions in cm, choose A4 or A3, save the project and export PDF. Print at 100% without scaling and check the calibration square. Projects are stored on this device. In Create, choose cutting, paint by numbers or color printing. For painting, select colors, detail and minimum region, then generate. For color printing, optionally remove the background. Set dimensions, save and export."),
 "ru" to listOf("Инструкция","Выберите изображение. Включите удаление фона и настройте границы объекта. Выберите контуры резки или контуры с деталями. Проверьте отверстия и исправьте линии вручную. Задайте размеры в см, выберите A4 или A3, сохраните проект и экспортируйте PDF. Печатайте в масштабе 100% без подгонки и проверьте контрольный квадрат. Проекты хранятся на устройстве. В разделе «Создать» выберите выкройку, раскраску по номерам или цветную печать. Для раскраски задайте цвета, детализацию и минимальный фрагмент, затем создайте рисунок. Для цветной печати можно удалить фон. Задайте размеры, сохраните проект и экспортируйте PDF."),
 "fi" to listOf("Ohjeet","Valitse kuva. Poista tausta ja säädä kohteen rajat. Valitse leikkausviivat tai yksityiskohdat. Tarkista aukot ja korjaa viivat käsin. Aseta mitat senttimetreinä, valitse A4 tai A3, tallenna projekti ja vie PDF. Tulosta 100 % koossa ja tarkista mittaneliö. Projektit tallennetaan laitteelle. Valitse Luo-osiossa leikkausmalli, numeromaalaus tai väritulostus. Valitse maalauksen värit, yksityiskohdat ja pienin alue. Väritulostuksessa voit poistaa taustan. Aseta mitat, tallenna ja vie PDF."),
@@ -153,6 +186,28 @@ private val manualLabels=mapOf(
 "nb" to listOf("Bruksanvisning","Velg et bilde, fjern bakgrunnen og juster objektgrensene. Velg skjærekonturer eller detaljer. Kontroller hull og korriger linjer manuelt. Angi mål i cm, velg A4 eller A3, lagre prosjektet og eksporter PDF. Skriv ut i 100 % og kontroller kalibreringsruten. Prosjekter lagres på enheten. Velg skjæremal, maling etter tall eller fargeutskrift. Velg farger, detaljer og minste område. Ved fargeutskrift kan bakgrunnen fjernes. Angi mål, lagre og eksporter PDF."),
 "da" to listOf("Vejledning","Vælg et billede, fjern baggrunden og juster objektets grænser. Vælg skærekonturer eller detaljer. Kontrollér huller og ret linjer manuelt. Angiv mål i cm, vælg A4 eller A3, gem projektet og eksportér PDF. Udskriv i 100 % og kontrollér kalibreringsfeltet. Projekter gemmes på enheden. Vælg skæreskabelon, mal efter tal eller farveudskrift. Vælg farver, detaljer og mindste område. Ved farveudskrift kan baggrunden fjernes. Angiv mål, gem og eksportér PDF."))
 
-private fun slotCreateLabel(lang:String)=mapOf("en" to "3D figure","fi" to "3D-hahmo","et" to "Ruumiline kujund","ru" to "Объёмная фигура","sv" to "3D-figur","de" to "3D-Figur","fr" to "Figure 3D","pl" to "Figura 3D","es" to "Figura 3D","it" to "Figura 3D","lv" to "3D figūra","lt" to "3D figūra","nb" to "3D-figur","da" to "3D-figur").let{it[lang]?:it.getValue("en")}
+private fun slotCreateLabel(lang:String)=mapOf("nl" to "3D-figuur",
+"pt" to "Figura 3D",
+"cs" to "3D postava",
+"sk" to "3D postava",
+"hu" to "3D figura",
+"ro" to "Figură 3D",
+"bg" to "3D фигура",
+"hr" to "3D figura",
+"sl" to "3D figura",
+"el" to "Τρισδιάστατη φιγούρα",
+"uk" to "Об’ємна фігура",
+"en" to "3D figure","fi" to "3D-hahmo","et" to "Ruumiline kujund","ru" to "Объёмная фигура","sv" to "3D-figur","de" to "3D-Figur","fr" to "Figure 3D","pl" to "Figura 3D","es" to "Figura 3D","it" to "Figura 3D","lv" to "3D figūra","lt" to "3D figūra","nb" to "3D-figur","da" to "3D-figur").let{it[lang]?:it.getValue("en")}
 
-private fun fullManualLabel(lang:String)=mapOf("en" to "Full user guide","fi" to "Täydellinen käyttöopas","et" to "Täielik kasutusjuhend","ru" to "Полное руководство пользователя","sv" to "Fullständig användarhandbok","de" to "Vollständiges Benutzerhandbuch","fr" to "Guide utilisateur complet","pl" to "Pełna instrukcja obsługi","es" to "Manual de usuario completo","it" to "Manuale utente completo","lv" to "Pilna lietotāja rokasgrāmata","lt" to "Išsamus naudotojo vadovas","nb" to "Fullstendig brukerveiledning","da" to "Komplet brugervejledning").let{it[lang]?:it.getValue("en")}
+private fun fullManualLabel(lang:String)=mapOf("nl" to "Volledige gebruikershandleiding",
+"pt" to "Manual completo do utilizador",
+"cs" to "Úplný uživatelský návod",
+"sk" to "Úplná používateľská príručka",
+"hu" to "Teljes felhasználói útmutató",
+"ro" to "Ghid complet de utilizare",
+"bg" to "Пълно ръководство за потребителя",
+"hr" to "Potpuni korisnički priručnik",
+"sl" to "Celoten uporabniški priročnik",
+"el" to "Πλήρης οδηγός χρήσης",
+"uk" to "Повний посібник користувача",
+"en" to "Full user guide","fi" to "Täydellinen käyttöopas","et" to "Täielik kasutusjuhend","ru" to "Полное руководство пользователя","sv" to "Fullständig användarhandbok","de" to "Vollständiges Benutzerhandbuch","fr" to "Guide utilisateur complet","pl" to "Pełna instrukcja obsługi","es" to "Manual de usuario completo","it" to "Manuale utente completo","lv" to "Pilna lietotāja rokasgrāmata","lt" to "Išsamus naudotojo vadovas","nb" to "Fullstendig brukerveiledning","da" to "Komplet brugervejledning").let{it[lang]?:it.getValue("en")}

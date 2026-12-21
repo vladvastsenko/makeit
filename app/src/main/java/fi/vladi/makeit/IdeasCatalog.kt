@@ -16,7 +16,18 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
 private val labels=mapOf(
- "en" to "Characters|Pairs|With animals|Christmas gingerbread".split('|'),
+ "nl" to "Personages|Duo's|Met dieren|Kerstpeperkoek".split('|'),
+"pt" to "Personagens|Pares|Com animais|Biscoitos de gengibre de Natal".split('|'),
+"cs" to "Postavy|Dvojice|Se zvířaty|Vánoční perníčky".split('|'),
+"sk" to "Postavy|Dvojice|So zvieratami|Vianočné medovníky".split('|'),
+"hu" to "Karakterek|Párok|Állatokkal|Karácsonyi mézeskalács".split('|'),
+"ro" to "Personaje|Perechi|Cu animale|Turtă dulce de Crăciun".split('|'),
+"bg" to "Персонажи|Двойки|С животни|Коледни меденки".split('|'),
+"hr" to "Likovi|Parovi|Sa životinjama|Božićni medenjaci".split('|'),
+"sl" to "Liki|Pari|Z živalmi|Božični medenjaki".split('|'),
+"el" to "Χαρακτήρες|Ζευγάρια|Με ζώα|Χριστουγεννιάτικα μπισκότα τζίντζερ".split('|'),
+"uk" to "Персонажі|Пари|З тваринами|Різдвяні пряники".split('|'),
+"en" to "Characters|Pairs|With animals|Christmas gingerbread".split('|'),
  "fi" to "Hahmot|Parit|Eläinten kanssa|Joulupiparit".split('|'),
  "et" to "Tegelased|Paarid|Loomadega|Jõulupiparkoogid".split('|'),
  "ru" to "Персонажи|Пары|С животными|Рождественские пряники".split('|'),

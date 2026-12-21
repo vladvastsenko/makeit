@@ -428,6 +428,17 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
 
 }
 private val editorLabels=mapOf(
+"nl" to listOf("Sjablooneditor","Afbeelding kiezen","Breedte","Hoogte","Geschat aantal vellen","Afbeelding kan niet worden geopend"),
+"pt" to listOf("Editor de moldes","Escolher imagem","Largura","Altura","Folhas estimadas","Não é possível abrir a imagem"),
+"cs" to listOf("Editor šablon","Vybrat obrázek","Šířka","Výška","Odhadovaný počet listů","Obrázek nelze otevřít"),
+"sk" to listOf("Editor šablón","Vybrať obrázok","Šírka","Výška","Odhadovaný počet listov","Obrázok sa nedá otvoriť"),
+"hu" to listOf("Sablonszerkesztő","Kép kiválasztása","Szélesség","Magasság","Becsült lapszám","A kép nem nyitható meg"),
+"ro" to listOf("Editor de șabloane","Alege imaginea","Lățime","Înălțime","Număr estimat de foi","Imaginea nu poate fi deschisă"),
+"bg" to listOf("Редактор на шаблони","Избери изображение","Ширина","Височина","Очакван брой листове","Изображението не може да се отвори"),
+"hr" to listOf("Uređivač predložaka","Odaberi sliku","Širina","Visina","Procijenjen broj listova","Slika se ne može otvoriti"),
+"sl" to listOf("Urejevalnik predlog","Izberi sliko","Širina","Višina","Ocenjeno število listov","Slike ni mogoče odpreti"),
+"el" to listOf("Επεξεργαστής προτύπων","Επιλογή εικόνας","Πλάτος","Ύψος","Εκτιμώμενα φύλλα","Αδυναμία ανοίγματος εικόνας"),
+"uk" to listOf("Редактор шаблонів","Вибрати зображення","Ширина","Висота","Приблизна кількість аркушів","Не вдалося відкрити зображення"),
 "en" to listOf("Pattern editor","Choose image","Width","Height","Estimated sheets","Cannot open image"),
 "fi" to listOf("Kaavaeditori","Valitse kuva","Leveys","Korkeus","Arvioitu arkkimäärä","Kuvaa ei voi avata"),
 "et" to listOf("Šablooniredaktor","Vali pilt","Laius","Kõrgus","Hinnanguline lehtede arv","Pilti ei saa avada"),
@@ -444,6 +455,17 @@ private val editorLabels=mapOf(
 "da" to listOf("Skabeloneditor","Vælg billede","Bredde","Højde","Anslået antal ark","Kan ikke åbne billedet"))
 
 private val exportLabels=mapOf(
+"nl" to listOf("Contour","PDF opslaan","PDF opgeslagen","PDF-export mislukt"),
+"pt" to listOf("Contorno","Guardar PDF","PDF guardado","Falha ao exportar PDF"),
+"cs" to listOf("Obrys","Uložit PDF","PDF uloženo","Export PDF selhal"),
+"sk" to listOf("Obrys","Uložiť PDF","PDF uložené","Export PDF zlyhal"),
+"hu" to listOf("Kontúr","PDF mentése","PDF mentve","PDF-exportálási hiba"),
+"ro" to listOf("Contur","Salvează PDF","PDF salvat","Exportul PDF a eșuat"),
+"bg" to listOf("Контур","Запази PDF","PDF е запазен","Грешка при експортиране на PDF"),
+"hr" to listOf("Kontura","Spremi PDF","PDF spremljen","Izvoz PDF-a nije uspio"),
+"sl" to listOf("Obris","Shrani PDF","PDF je shranjen","Izvoz PDF ni uspel"),
+"el" to listOf("Περίγραμμα","Αποθήκευση PDF","Το PDF αποθηκεύτηκε","Αποτυχία εξαγωγής PDF"),
+"uk" to listOf("Контур","Зберегти PDF","PDF збережено","Помилка експорту PDF"),
 "en" to listOf("Outline","Save PDF","PDF saved","PDF export failed"),
 "fi" to listOf("Ääriviivat","Tallenna PDF","PDF tallennettu","PDF-vienti epäonnistui"),
 "et" to listOf("Kontuur","Salvesta PDF","PDF salvestatud","PDF eksport ebaõnnestus"),
@@ -460,6 +482,17 @@ private val exportLabels=mapOf(
 "da" to listOf("Konturer","Gem PDF","PDF gemt","PDF-eksport mislykkedes"))
 
 private val printLabels=mapOf(
+"nl" to listOf("Alleen buitencontour","Lege vellen overslaan","Lijndikte","Verhoudingen behouden","Lijnen bewerken","Wissen","Bewerkingen wissen"),
+"pt" to listOf("Apenas contorno exterior","Ignorar folhas em branco","Espessura da linha","Manter proporções","Editar linhas","Apagar","Limpar alterações"),
+"cs" to listOf("Pouze vnější obrys","Vynechat prázdné listy","Tloušťka čáry","Zachovat proporce","Upravit čáry","Vymazat","Zrušit úpravy"),
+"sk" to listOf("Len vonkajší obrys","Vynechať prázdne listy","Hrúbka čiary","Zachovať proporcie","Upraviť čiary","Vymazať","Zrušiť úpravy"),
+"hu" to listOf("Csak külső kontúr","Üres lapok kihagyása","Vonalvastagság","Arányok megtartása","Vonalak szerkesztése","Törlés","Módosítások törlése"),
+"ro" to listOf("Doar contur exterior","Omite foile goale","Grosimea liniei","Păstrează proporțiile","Editează liniile","Șterge","Anulează modificările"),
+"bg" to listOf("Само външен контур","Пропусни празните листове","Дебелина на линията","Запази пропорциите","Редактирай линиите","Изтрий","Изчисти промените"),
+"hr" to listOf("Samo vanjska kontura","Preskoči prazne listove","Debljina linije","Zadrži omjere","Uredi linije","Obriši","Poništi izmjene"),
+"sl" to listOf("Samo zunanji obris","Preskoči prazne liste","Debelina črte","Ohrani razmerja","Uredi črte","Izbriši","Počisti spremembe"),
+"el" to listOf("Μόνο εξωτερικό περίγραμμα","Παράλειψη κενών φύλλων","Πάχος γραμμής","Διατήρηση αναλογιών","Επεξεργασία γραμμών","Σβήσιμο","Εκκαθάριση αλλαγών"),
+"uk" to listOf("Лише зовнішній контур","Пропустити порожні аркуші","Товщина лінії","Зберігати пропорції","Редагувати лінії","Стерти","Очистити зміни"),
 "en" to listOf("Outer contour only","Skip blank sheets","Line thickness","Keep proportions","Edit lines","Erase","Clear edits"),
 "fi" to listOf("Vain ulkoreuna","Ohita tyhjät sivut","Viivan paksuus","Säilytä mittasuhteet","Muokkaa viivoja","Pyyhi","Tyhjennä muutokset"),
 "et" to listOf("Ainult väliskontuur","Jäta tühjad lehed vahele","Joone paksus","Säilita proportsioonid","Muuda jooni","Kustuta","Tühista muudatused"),
@@ -476,6 +509,17 @@ private val printLabels=mapOf(
 "da" to listOf("Kun ydre kontur","Spring tomme ark over","Linjetykkelse","Bevar proportioner","Rediger linjer","Visk ud","Ryd ændringer"))
 
 private val advancedLabels=mapOf(
+"nl" to listOf("Ongedaan maken","Opnieuw","Cirkel","Ovaal","Toevoegen","Project opslaan","Project opgeslagen"),
+"pt" to listOf("Desfazer","Refazer","Círculo","Oval","Adicionar","Guardar projeto","Projeto guardado"),
+"cs" to listOf("Zpět","Znovu","Kruh","Ovál","Přidat","Uložit projekt","Projekt uložen"),
+"sk" to listOf("Späť","Znova","Kruh","Ovál","Pridať","Uložiť projekt","Projekt uložený"),
+"hu" to listOf("Visszavonás","Újra","Kör","Ovális","Hozzáadás","Projekt mentése","Projekt mentve"),
+"ro" to listOf("Anulează","Refă","Cerc","Oval","Adaugă","Salvează proiectul","Proiect salvat"),
+"bg" to listOf("Отмени","Повтори","Кръг","Овал","Добави","Запази проекта","Проектът е запазен"),
+"hr" to listOf("Poništi","Ponovi","Krug","Oval","Dodaj","Spremi projekt","Projekt spremljen"),
+"sl" to listOf("Razveljavi","Ponovi","Krog","Oval","Dodaj","Shrani projekt","Projekt je shranjen"),
+"el" to listOf("Αναίρεση","Επανάληψη","Κύκλος","Οβάλ","Προσθήκη","Αποθήκευση έργου","Το έργο αποθηκεύτηκε"),
+"uk" to listOf("Скасувати","Повторити","Коло","Овал","Додати","Зберегти проєкт","Проєкт збережено"),
 "en" to listOf("Undo","Redo","Circle","Oval","Add","Save project","Project saved"),
 "fi" to listOf("Kumoa","Tee uudelleen","Ympyrä","Soikio","Lisää","Tallenna projekti","Projekti tallennettu"),
 "et" to listOf("Võta tagasi","Tee uuesti","Ring","Ovaal","Lisa","Salvesta projekt","Projekt salvestatud"),
@@ -492,6 +536,17 @@ private val advancedLabels=mapOf(
 "da" to listOf("Fortryd","Gentag","Cirkel","Oval","Tilføj","Gem projekt","Projekt gemt"))
 
 internal val projectLabels=mapOf(
+"nl" to listOf("Projecten","Naam","Openen","Hernoemen","Dupliceren","Verwijderen","Annuleren"),
+"pt" to listOf("Projetos","Nome","Abrir","Mudar nome","Duplicar","Eliminar","Cancelar"),
+"cs" to listOf("Projekty","Název","Otevřít","Přejmenovat","Duplikovat","Odstranit","Zrušit"),
+"sk" to listOf("Projekty","Názov","Otvoriť","Premenovať","Duplikovať","Odstrániť","Zrušiť"),
+"hu" to listOf("Projektek","Név","Megnyitás","Átnevezés","Másolás","Törlés","Mégse"),
+"ro" to listOf("Proiecte","Nume","Deschide","Redenumește","Duplică","Șterge","Renunță"),
+"bg" to listOf("Проекти","Име","Отвори","Преименувай","Дублирай","Изтрий","Отказ"),
+"hr" to listOf("Projekti","Naziv","Otvori","Preimenuj","Dupliciraj","Izbriši","Odustani"),
+"sl" to listOf("Projekti","Ime","Odpri","Preimenuj","Podvoji","Izbriši","Prekliči"),
+"el" to listOf("Έργα","Όνομα","Άνοιγμα","Μετονομασία","Δημιουργία αντιγράφου","Διαγραφή","Ακύρωση"),
+"uk" to listOf("Проєкти","Назва","Відкрити","Перейменувати","Дублювати","Видалити","Скасувати"),
 "en" to listOf("Projects","Name","Open","Rename","Duplicate","Delete","Cancel"),
 "fi" to listOf("Projektit","Nimi","Avaa","Nimeä uudelleen","Kopioi","Poista","Peruuta"),
 "et" to listOf("Projektid","Nimi","Ava","Nimeta ümber","Dubleeri","Kustuta","Loobu"),
@@ -507,9 +562,31 @@ internal val projectLabels=mapOf(
 "nb" to listOf("Prosjekter","Navn","Åpne","Gi nytt navn","Dupliser","Slett","Avbryt"),
 "da" to listOf("Projekter","Navn","Åbn","Omdøb","Dupliker","Slet","Annuller"))
 
-private val replaceLabels=mapOf("en" to "Replace current draft?","fi" to "Korvataanko nykyinen luonnos?","et" to "Asendada praegune mustand?","ru" to "Заменить текущий черновик?","sv" to "Ersätta aktuellt utkast?","de" to "Aktuellen Entwurf ersetzen?","fr" to "Remplacer le brouillon actuel ?","pl" to "Zastąpić bieżący szkic?","es" to "¿Reemplazar el borrador actual?","it" to "Sostituire la bozza attuale?","lv" to "Aizstāt pašreizējo melnrakstu?","lt" to "Pakeisti dabartinį juodraštį?","nb" to "Erstatte gjeldende utkast?","da" to "Erstat den aktuelle kladde?")
+private val replaceLabels=mapOf("nl" to "Huidig concept vervangen?",
+"pt" to "Substituir o rascunho atual?",
+"cs" to "Nahradit aktuální koncept?",
+"sk" to "Nahradiť aktuálny koncept?",
+"hu" to "Lecseréli az aktuális vázlatot?",
+"ro" to "Înlocuiești schița curentă?",
+"bg" to "Да се замени ли текущата чернова?",
+"hr" to "Zamijeniti trenutni nacrt?",
+"sl" to "Zamenjaš trenutni osnutek?",
+"el" to "Αντικατάσταση τρέχοντος προσχεδίου;",
+"uk" to "Замінити поточну чернетку?",
+"en" to "Replace current draft?","fi" to "Korvataanko nykyinen luonnos?","et" to "Asendada praegune mustand?","ru" to "Заменить текущий черновик?","sv" to "Ersätta aktuellt utkast?","de" to "Aktuellen Entwurf ersetzen?","fr" to "Remplacer le brouillon actuel ?","pl" to "Zastąpić bieżący szkic?","es" to "¿Reemplazar el borrador actual?","it" to "Sostituire la bozza attuale?","lv" to "Aizstāt pašreizējo melnrakstu?","lt" to "Pakeisti dabartinį juodraštį?","nb" to "Erstatte gjeldende utkast?","da" to "Erstat den aktuelle kladde?")
 
 private val segmentLabels=mapOf(
+"nl" to listOf("Achtergrond verwijderen","Objectgrenzen","Achtergrondtolerantie","Alleen silhouet snijden","Geen contour gevonden. Pas de selectie of gevoeligheid aan."),
+"pt" to listOf("Remover fundo","Limites do objeto","Tolerância do fundo","Cortar apenas silhueta","Contorno não encontrado. Ajuste a seleção ou a sensibilidade."),
+"cs" to listOf("Odstranit pozadí","Hranice objektu","Tolerance pozadí","Vyříznout pouze siluetu","Obrys nenalezen. Upravte výběr nebo citlivost."),
+"sk" to listOf("Odstrániť pozadie","Hranice objektu","Tolerancia pozadia","Vyrezať iba siluetu","Obrys sa nenašiel. Upravte výber alebo citlivosť."),
+"hu" to listOf("Háttér eltávolítása","Objektum határai","Háttér tűrése","Csak a sziluett kivágása","Nem található kontúr. Módosítsa a kijelölést vagy az érzékenységet."),
+"ro" to listOf("Elimină fundalul","Limitele obiectului","Toleranța fundalului","Decupează doar silueta","Nu s-a găsit contur. Ajustează selecția sau sensibilitatea."),
+"bg" to listOf("Премахни фона","Граници на обекта","Толеранс на фона","Изрежи само силуета","Не е намерен контур. Промени избора или чувствителността."),
+"hr" to listOf("Ukloni pozadinu","Granice objekta","Tolerancija pozadine","Izreži samo siluetu","Kontura nije pronađena. Prilagodi odabir ili osjetljivost."),
+"sl" to listOf("Odstrani ozadje","Meje objekta","Toleranca ozadja","Izreži samo silhueto","Obris ni najden. Prilagodi izbiro ali občutljivost."),
+"el" to listOf("Αφαίρεση φόντου","Όρια αντικειμένου","Ανοχή φόντου","Κοπή μόνο σιλουέτας","Δεν βρέθηκε περίγραμμα. Προσαρμόστε την επιλογή ή την ευαισθησία."),
+"uk" to listOf("Видалити фон","Межі об’єкта","Допуск фону","Вирізати лише силует","Контур не знайдено. Змініть виділення або чутливість."),
 "en" to listOf("Remove background","Object bounds","Background tolerance","Cut silhouette only","No contour found. Adjust selection or sensitivity."),
 "fi" to listOf("Poista tausta","Kohteen rajat","Taustan toleranssi","Vain leikkausääriviiva","Ääriviivaa ei löytynyt. Säädä valintaa tai herkkyyttä."),
 "et" to listOf("Eemalda taust","Objekti piirid","Tausta tolerants","Ainult lõikekontuur","Kontuuri ei leitud. Muuda valikut või tundlikkust."),

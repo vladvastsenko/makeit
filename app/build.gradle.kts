@@ -39,4 +39,9 @@ val prepareIdeaAssets by tasks.registering(Exec::class) {
  val venv = layout.buildDirectory.dir("ideaPython").get().asFile
  commandLine("bash", "-c", "python3 -m venv \"\$1\" && \"\$1/bin/python\" -m pip install --disable-pip-version-check Pillow==11.3.0 && \"\$1/bin/python\" \"\$2\" \"\$3\" \"\$4\"", "prepare-ideas", venv.absolutePath, script.absolutePath, originals.absolutePath, output.get().asFile.absolutePath)
 }
-tasks.named("preBuild") { dependsOn(prepareIdeaAssets) }
+val validateLocalizations by tasks.registering(Exec::class) {
+ inputs.files(fileTree("src/main/java") { include("**/*.kt") })
+ inputs.file(rootProject.file("scripts/check_localizations.py"))
+ commandLine("python3", rootProject.file("scripts/check_localizations.py").absolutePath)
+}
+tasks.named("preBuild") { dependsOn(prepareIdeaAssets,validateLocalizations) }

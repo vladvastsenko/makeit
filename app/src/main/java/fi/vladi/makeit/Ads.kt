@@ -79,4 +79,15 @@ private const val TEST_BANNER="ca-app-pub-3940256099942544/9214589741"
   AndroidView(factory={view},modifier=Modifier.fillMaxWidth())
  }
 }
-internal val privacyLabels=mapOf("en" to "Privacy options","fi" to "Tietosuoja-asetukset","et" to "Privaatsusseaded","ru" to "Настройки конфиденциальности","sv" to "Sekretessinställningar","de" to "Datenschutzeinstellungen","fr" to "Options de confidentialité","pl" to "Ustawienia prywatności","es" to "Opciones de privacidad","it" to "Opzioni sulla privacy","lv" to "Privātuma iestatījumi","lt" to "Privatumo nustatymai","nb" to "Personverninnstillinger","da" to "Privatlivsindstillinger")
+internal val privacyLabels=mapOf("nl" to "Privacyopties",
+"pt" to "Opções de privacidade",
+"cs" to "Nastavení soukromí",
+"sk" to "Nastavenia súkromia",
+"hu" to "Adatvédelmi beállítások",
+"ro" to "Opțiuni de confidențialitate",
+"bg" to "Настройки за поверителност",
+"hr" to "Postavke privatnosti",
+"sl" to "Nastavitve zasebnosti",
+"el" to "Επιλογές απορρήτου",
+"uk" to "Параметри конфіденційності",
+"en" to "Privacy options","fi" to "Tietosuoja-asetukset","et" to "Privaatsusseaded","ru" to "Настройки конфиденциальности","sv" to "Sekretessinställningar","de" to "Datenschutzeinstellungen","fr" to "Options de confidentialité","pl" to "Ustawienia prywatności","es" to "Opciones de privacidad","it" to "Opzioni sulla privacy","lv" to "Privātuma iestatījumi","lt" to "Privatumo nustatymai","nb" to "Personverninnstillinger","da" to "Privatlivsindstillinger")

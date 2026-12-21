@@ -16,7 +16,18 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable internal fun SlotPdfPreview(file:File,lang:String,onCancel:()->Unit,onSave:()->Unit){
- val labels=(mapOf("en" to "PDF preview|Save PDF|Back|Error","ru" to "Предпросмотр PDF|Сохранить PDF|Назад|Ошибка","fi" to "PDF-esikatselu|Tallenna PDF|Takaisin|Virhe","et" to "PDF eelvaade|Salvesta PDF|Tagasi|Viga","sv" to "PDF-förhandsvisning|Spara PDF|Tillbaka|Fel","de" to "PDF-Vorschau|PDF speichern|Zurück|Fehler","fr" to "Aperçu PDF|Enregistrer PDF|Retour|Erreur","pl" to "Podgląd PDF|Zapisz PDF|Wstecz|Błąd","es" to "Vista previa PDF|Guardar PDF|Volver|Error","it" to "Anteprima PDF|Salva PDF|Indietro|Errore","lv" to "PDF priekšskatījums|Saglabāt PDF|Atpakaļ|Kļūda","lt" to "PDF peržiūra|Išsaugoti PDF|Atgal|Klaida","nb" to "PDF-forhåndsvisning|Lagre PDF|Tilbake|Feil","da" to "PDF-forhåndsvisning|Gem PDF|Tilbage|Fejl")[lang] ?: "PDF preview|Save PDF|Back|Error").split('|')
+ val labels=(mapOf("nl" to "PDF-voorbeeld|PDF opslaan|Terug|Fout",
+"pt" to "Pré-visualização do PDF|Guardar PDF|Voltar|Erro",
+"cs" to "Náhled PDF|Uložit PDF|Zpět|Chyba",
+"sk" to "Náhľad PDF|Uložiť PDF|Späť|Chyba",
+"hu" to "PDF-előnézet|PDF mentése|Vissza|Hiba",
+"ro" to "Previzualizare PDF|Salvează PDF|Înapoi|Eroare",
+"bg" to "Преглед на PDF|Запази PDF|Назад|Грешка",
+"hr" to "Pregled PDF-a|Spremi PDF|Natrag|Pogreška",
+"sl" to "Predogled PDF|Shrani PDF|Nazaj|Napaka",
+"el" to "Προεπισκόπηση PDF|Αποθήκευση PDF|Πίσω|Σφάλμα",
+"uk" to "Попередній перегляд PDF|Зберегти PDF|Назад|Помилка",
+"en" to "PDF preview|Save PDF|Back|Error","ru" to "Предпросмотр PDF|Сохранить PDF|Назад|Ошибка","fi" to "PDF-esikatselu|Tallenna PDF|Takaisin|Virhe","et" to "PDF eelvaade|Salvesta PDF|Tagasi|Viga","sv" to "PDF-förhandsvisning|Spara PDF|Tillbaka|Fel","de" to "PDF-Vorschau|PDF speichern|Zurück|Fehler","fr" to "Aperçu PDF|Enregistrer PDF|Retour|Erreur","pl" to "Podgląd PDF|Zapisz PDF|Wstecz|Błąd","es" to "Vista previa PDF|Guardar PDF|Volver|Error","it" to "Anteprima PDF|Salva PDF|Indietro|Errore","lv" to "PDF priekšskatījums|Saglabāt PDF|Atpakaļ|Kļūda","lt" to "PDF peržiūra|Išsaugoti PDF|Atgal|Klaida","nb" to "PDF-forhåndsvisning|Lagre PDF|Tilbake|Feil","da" to "PDF-forhåndsvisning|Gem PDF|Tilbage|Fejl")[lang] ?: "PDF preview|Save PDF|Back|Error").split('|')
  var index by remember(file){mutableStateOf(0)}
  var count by remember(file){mutableStateOf(0)}
  var bitmap by remember(file){mutableStateOf<Bitmap?>(null)}

@@ -16,6 +16,17 @@ import kotlinx.coroutines.*
 import java.io.File
 
 private val slotLabels=mapOf(
+"nl" to "3D-sjablonen|Sneeuwpop|Boom|Konijn|Pompoen|Breedte (cm)|Hoogte (cm)|Materiaal (mm)|Speling (mm)|PDF exporteren|Gereed|Fout",
+"pt" to "Moldes 3D|Boneco de neve|Árvore|Coelho|Abóbora|Largura (cm)|Altura (cm)|Material (mm)|Folga (mm)|Exportar PDF|Concluído|Erro",
+"cs" to "3D šablony|Sněhulák|Strom|Králík|Dýně|Šířka (cm)|Výška (cm)|Materiál (mm)|Vůle (mm)|Exportovat PDF|Hotovo|Chyba",
+"sk" to "3D šablóny|Snehuliak|Strom|Králik|Tekvica|Šírka (cm)|Výška (cm)|Materiál (mm)|Vôľa (mm)|Exportovať PDF|Hotovo|Chyba",
+"hu" to "3D sablonok|Hóember|Fa|Nyúl|Tök|Szélesség (cm)|Magasság (cm)|Anyag (mm)|Hézag (mm)|PDF exportálása|Kész|Hiba",
+"ro" to "Șabloane 3D|Om de zăpadă|Copac|Iepure|Dovleac|Lățime (cm)|Înălțime (cm)|Material (mm)|Joc (mm)|Exportă PDF|Gata|Eroare",
+"bg" to "3D шаблони|Снежен човек|Дърво|Заек|Тиква|Ширина (см)|Височина (см)|Материал (мм)|Хлабина (мм)|Експорт на PDF|Готово|Грешка",
+"hr" to "3D predlošci|Snjegović|Drvo|Zec|Bundeva|Širina (cm)|Visina (cm)|Materijal (mm)|Zazor (mm)|Izvezi PDF|Gotovo|Pogreška",
+"sl" to "3D predloge|Snežak|Drevo|Zajec|Buča|Širina (cm)|Višina (cm)|Material (mm)|Zračnost (mm)|Izvozi PDF|Končano|Napaka",
+"el" to "Τρισδιάστατα πρότυπα|Χιονάνθρωπος|Δέντρο|Κουνέλι|Κολοκύθα|Πλάτος (cm)|Ύψος (cm)|Υλικό (mm)|Διάκενο (mm)|Εξαγωγή PDF|Έτοιμο|Σφάλμα",
+"uk" to "Об’ємні шаблони|Сніговик|Дерево|Кролик|Гарбуз|Ширина (см)|Висота (см)|Матеріал (мм)|Зазор (мм)|Експорт PDF|Готово|Помилка",
 "en" to "3D templates|Snowman|Tree|Rabbit|Pumpkin|Width (cm)|Height (cm)|Material (mm)|Clearance (mm)|Export PDF|Done|Error",
 "ru" to "Объёмные фигуры|Снеговик|Ёлка|Заяц|Тыква|Ширина (см)|Высота (см)|Материал (мм)|Допуск (мм)|Экспорт PDF|Готово|Ошибка",
 "fi" to "3D-mallit|Lumiukko|Kuusi|Jänis|Kurpitsa|Leveys (cm)|Korkeus (cm)|Materiaali (mm)|Välys (mm)|Vie PDF|Valmis|Virhe",
@@ -30,7 +41,18 @@ private val slotLabels=mapOf(
 "lt" to "3D šablonai|Sniego senis|Eglė|Kiškis|Moliūgas|Plotis (cm)|Aukštis (cm)|Medžiaga (mm)|Tarpas (mm)|Eksportuoti PDF|Atlikta|Klaida",
 "nb" to "3D-maler|Snømann|Juletre|Kanin|Gresskar|Bredde (cm)|Høyde (cm)|Materiale (mm)|Klaring (mm)|Eksporter PDF|Ferdig|Feil",
 "da" to "3D-skabeloner|Snemand|Juletræ|Kanin|Græskar|Bredde (cm)|Højde (cm)|Materiale (mm)|Spillerum (mm)|Eksportér PDF|Færdig|Fejl")
-private fun slotOwnLabel(lang:String)=mapOf("en" to "Own image","ru" to "Своё изображение","fi" to "Oma kuva","et" to "Oma pilt","sv" to "Egen bild","de" to "Eigenes Bild","fr" to "Image personnelle","pl" to "Własny obraz","es" to "Imagen propia","it" to "Immagine personale","lv" to "Savs attēls","lt" to "Savas vaizdas","nb" to "Eget bilde","da" to "Eget billede").let{it[lang]?:it.getValue("en")}
+private fun slotOwnLabel(lang:String)=mapOf("nl" to "Eigen afbeelding",
+"pt" to "Imagem própria",
+"cs" to "Vlastní obrázek",
+"sk" to "Vlastný obrázok",
+"hu" to "Saját kép",
+"ro" to "Imagine proprie",
+"bg" to "Собствено изображение",
+"hr" to "Vlastita slika",
+"sl" to "Lastna slika",
+"el" to "Δική σας εικόνα",
+"uk" to "Власне зображення",
+"en" to "Own image","ru" to "Своё изображение","fi" to "Oma kuva","et" to "Oma pilt","sv" to "Egen bild","de" to "Eigenes Bild","fr" to "Image personnelle","pl" to "Własny obraz","es" to "Imagen propia","it" to "Immagine personale","lv" to "Savs attēls","lt" to "Savas vaizdas","nb" to "Eget bilde","da" to "Eget billede").let{it[lang]?:it.getValue("en")}
 private fun slotText(lang:String)=(slotLabels[lang]?:slotLabels.getValue("en")).split('|')
 private fun slotPreview(id:Int,w:Float,h:Float,gap:Float,top:Boolean,custom:android.graphics.Path?=null):Bitmap{
  val b=Bitmap.createBitmap(320,360,Bitmap.Config.ARGB_8888);val c=Canvas(b);c.drawColor(android.graphics.Color.WHITE)
@@ -46,7 +68,18 @@ private fun slotPreview(id:Int,w:Float,h:Float,gap:Float,top:Boolean,custom:andr
  }
  OutlinedButton(onClick={onOpen(4)},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("🖼️",slotOwnLabel(lang))}
 }
-private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm square. Join the sheets, cut parts A and B and slide the slots together at 90°. Test the slot on scrap first.",
+private val slotInstructions=mapOf("nl" to "Druk af op 100%. Controleer het vierkant van 50 mm. Voeg de vellen samen, snijd delen A en B uit en schuif de sleuven onder 90° in elkaar. Test de sleuf eerst op restmateriaal.",
+"pt" to "Imprima a 100%. Verifique o quadrado de 50 mm. Una as folhas, recorte as peças A e B e encaixe as ranhuras a 90°. Teste primeiro num retalho.",
+"cs" to "Tiskněte na 100 %. Zkontrolujte čtverec 50 mm. Spojte listy, vyřízněte díly A a B a zasuňte drážky do sebe pod úhlem 90°. Drážku nejprve vyzkoušejte na odřezku.",
+"sk" to "Tlačte na 100 %. Skontrolujte štvorec 50 mm. Spojte listy, vyrežte diely A a B a zasuňte drážky do seba pod uhlom 90°. Drážku najprv vyskúšajte na odrezku.",
+"hu" to "Nyomtasson 100%-os méretben. Ellenőrizze az 50 mm-es négyzetet. Illessze össze a lapokat, vágja ki az A és B alkatrészt, majd csúsztassa egymásba a réseket 90°-ban. Először hulladékdarabon próbálja ki.",
+"ro" to "Imprimați la 100%. Verificați pătratul de 50 mm. Uniți foile, decupați piesele A și B și îmbinați fantele la 90°. Testați fanta pe o bucată de material.",
+"bg" to "Печатайте на 100%. Проверете квадрата от 50 мм. Съединете листовете, изрежете частите A и B и съединете прорезите под 90°. Първо изпробвайте прореза върху остатък от материала.",
+"hr" to "Ispisujte na 100 %. Provjerite kvadrat od 50 mm. Spojite listove, izrežite dijelove A i B i spojite utore pod 90°. Prvo isprobajte utor na ostatku materijala.",
+"sl" to "Tiskajte v 100 % velikosti. Preverite kvadrat 50 mm. Združite liste, izrežite dela A in B ter vstavite zarezi pod kotom 90°. Zarezo najprej preizkusite na odpadnem kosu.",
+"el" to "Εκτυπώστε στο 100%. Ελέγξτε το τετράγωνο των 50 mm. Ενώστε τα φύλλα, κόψτε τα μέρη A και B και συνδέστε τις εγκοπές υπό γωνία 90°. Δοκιμάστε πρώτα σε ένα περισσευούμενο κομμάτι.",
+"uk" to "Друкуйте в масштабі 100%. Перевірте квадрат 50 мм. З’єднайте аркуші, виріжте деталі A і B та з’єднайте пази під кутом 90°. Спочатку перевірте паз на обрізку матеріалу.",
+"en" to "Print at 100%. Check the 50 mm square. Join the sheets, cut parts A and B and slide the slots together at 90°. Test the slot on scrap first.",
 "ru" to "Печатайте в масштабе 100%. Проверьте квадрат 50 мм. Совместите листы, вырежьте детали A и B и соедините пазы под углом 90°. Сначала проверьте паз на обрезке.",
 "fi" to "Tulosta 100 % koossa. Tarkista 50 mm neliö. Yhdistä arkit, leikkaa osat A ja B ja liitä urat 90° kulmassa. Testaa ura ensin hukkapalalla.",
 "et" to "Prindi 100% mõõtkavas. Kontrolli 50 mm ruutu. Ühenda lehed, lõika osad A ja B ning ühenda pilud 90° nurga all. Katseta pilu esmalt jäägil.",
@@ -89,7 +122,18 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  if(geometryOk){
  val layout=SheetLayout(w.toDouble(),h.toDouble(),a3)
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){for(part in 0..1){val b=remember(id,w,h,gap,part,custom){slotPreview(id,w,h,gap,part==1,custom)};Column(Modifier.weight(1f)){Text(if(part==0)"A" else "B");Image(b.asImageBitmap(),null,Modifier.fillMaxWidth().aspectRatio(.89f))}}}
- val saveText=mapOf("en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").let{it[lang]?:it.getValue("en")}
+ val saveText=mapOf("nl" to "Project opslaan",
+"pt" to "Guardar projeto",
+"cs" to "Uložit projekt",
+"sk" to "Uložiť projekt",
+"hu" to "Projekt mentése",
+"ro" to "Salvează proiectul",
+"bg" to "Запази проекта",
+"hr" to "Spremi projekt",
+"sl" to "Shrani projekt",
+"el" to "Αποθήκευση έργου",
+"uk" to "Зберегти проєкт",
+"en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").let{it[lang]?:it.getValue("en")}
  var name by remember{mutableStateOf(project?.optString("name")?:figureName)}
  OutlinedTextField(name,{name=it},label={MakeitActionLabel("💾",saveText)},enabled=!busy)
  Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10];onCompleted()}catch(e:Exception){status=t[11]}finally{busy=false}}}){MakeitActionLabel("💾",saveText)}
@@ -102,7 +146,18 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  if(status.isNotEmpty())Text(status)
 }
 
-private fun slotGuide(lang:String)=mapOf("en" to "Trace the same outline twice. A: cut only the bottom dashed slot. B: cut only the top dashed slot. Do not cut both slots in one part.",
+private fun slotGuide(lang:String)=mapOf("nl" to "Trek dezelfde contour tweemaal over. A: snijd alleen de onderste gestippelde sleuf. B: alleen de bovenste. Snijd niet beide sleuven in één deel.",
+"pt" to "Trace o mesmo contorno duas vezes. A: corte apenas a ranhura tracejada inferior. B: apenas a superior. Não corte ambas numa só peça.",
+"cs" to "Obkreslete stejný obrys dvakrát. A: vyřízněte pouze spodní přerušovanou drážku. B: pouze horní. Nevyřezávejte obě drážky v jednom dílu.",
+"sk" to "Obkreslite rovnaký obrys dvakrát. A: vyrežte iba spodnú prerušovanú drážku. B: iba hornú. Nevyrezávajte obe drážky v jednom diele.",
+"hu" to "Rajzolja át ugyanazt a kontúrt kétszer. A: csak az alsó szaggatott rést vágja ki. B: csak a felsőt. Ne vágja ki mindkét rést egy darabon.",
+"ro" to "Trasați același contur de două ori. A: decupați doar fanta inferioară punctată. B: doar cea superioară. Nu decupați ambele fante în aceeași piesă.",
+"bg" to "Очертайте един и същ контур два пъти. A: изрежете само долния пунктирен прорез. B: само горния. Не изрязвайте двата прореза в една част.",
+"hr" to "Ocrtajte istu konturu dva puta. A: izrežite samo donji isprekidani utor. B: samo gornji. Nemojte izrezati oba utora u istom dijelu.",
+"sl" to "Dvakrat prerišite isti obris. A: izrežite samo spodnjo črtkano zarezo. B: samo zgornjo. Ne izrežite obeh zarez v istem delu.",
+"el" to "Σχεδιάστε το ίδιο περίγραμμα δύο φορές. A: κόψτε μόνο την κάτω διακεκομμένη εγκοπή. B: μόνο την πάνω. Μην κόψετε και τις δύο εγκοπές στο ίδιο μέρος.",
+"uk" to "Обведіть той самий контур двічі. A: виріжте лише нижній пунктирний паз. B: лише верхній. Не вирізайте обидва пази в одній деталі.",
+"en" to "Trace the same outline twice. A: cut only the bottom dashed slot. B: cut only the top dashed slot. Do not cut both slots in one part.",
 "ru" to "Перенесите один контур дважды. A: вырежьте только нижний паз по пунктиру. B: только верхний. Не вырезайте оба паза в одной детали.",
 "fi" to "Piirrä sama ääriviiva kahdesti. A: leikkaa vain alempi katkoviivaura. B: vain ylempi. Älä leikkaa molempia uria samaan osaan.",
 "et" to "Kanna sama kontuur üle kaks korda. A: lõika ainult alumine katkendjoonega pilu. B: ainult ülemine. Ära lõika mõlemat pilu samasse detaili.",
@@ -118,6 +173,17 @@ private fun slotGuide(lang:String)=mapOf("en" to "Trace the same outline twice. 
 "da" to "Tegn omridset af to gange. A: skær kun den nederste stiplede slids. B: kun den øverste. Skær ikke begge i samme del.").let{(it[lang]?:it.getValue("en"))+"\n\n"+(slotInstructions[lang]?:slotInstructions.getValue("en"))}
 
 internal fun slotJoinGuide(lang:String)=mapOf(
+"nl" to "Overlap 10 mm. Snijd de linker-/bovenmarge langs de streep-stippellijn af. Lijn de kruisjes (+) uit en volg het genummerde schema.",
+"pt" to "Sobreposição de 10 mm. Apare a margem esquerda/superior pela linha de traço e ponto. Alinhe as cruzes (+) e siga o esquema numerado.",
+"cs" to "Překrytí 10 mm. Ořízněte levý/horní okraj podle čerchovaných čar. Srovnejte křížky (+) a postupujte podle číslovaného plánu.",
+"sk" to "Prekrytie 10 mm. Orežte ľavý/horný okraj podľa bodkočiarkovaných čiar. Zarovnajte krížiky (+) a postupujte podľa číslovaného plánu.",
+"hu" to "10 mm átfedés. Vágja le a bal/felső margót a pontvonal mentén. Igazítsa össze a kereszteket (+), és kövesse a számozott ábrát.",
+"ro" to "Suprapunere de 10 mm. Tăiați marginea stângă/superioară pe liniile punct-linie. Aliniați crucile (+) și urmați schema numerotată.",
+"bg" to "Застъпване 10 мм. Изрежете лявото/горното поле по щрихпунктирните линии. Подравнете кръстчетата (+) и следвайте номерираната схема.",
+"hr" to "Preklop 10 mm. Odrežite lijevi/gornji rub po crta-točka linijama. Poravnajte križiće (+) i slijedite numerirani plan.",
+"sl" to "Prekrivanje 10 mm. Odrežite levi/zgornji rob po črtkano-pikčastih črtah. Poravnajte križce (+) in sledite oštevilčenemu načrtu.",
+"el" to "Επικάλυψη 10 mm. Κόψτε το αριστερό/πάνω περιθώριο στις γραμμές παύλας-τελείας. Ευθυγραμμίστε τους σταυρούς (+) και ακολουθήστε το αριθμημένο σχέδιο.",
+"uk" to "Нахлест 10 мм. Обріжте ліве/верхнє поле за штрихпунктирними лініями. Сумістіть хрестики (+) та дотримуйтесь пронумерованої схеми.",
 "en" to "Overlap 10 mm. Trim the left/top paper margin on dash-dot lines. Match the crosses (+) and follow the numbered map.",
 "ru" to "Нахлёст 10 мм. Обрежьте левое/верхнее поле по штрихпунктиру. Совместите крестики (+) по схеме листов.",
 "fi" to "Limitys 10 mm. Leikkaa vasen/yläreuna pistekatkoviivaa pitkin. Kohdista ristit (+) numerokartan mukaan.",

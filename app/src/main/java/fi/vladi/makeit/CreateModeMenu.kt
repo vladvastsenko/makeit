@@ -7,6 +7,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val modes=mapOf(
+"nl" to "Snijsjabloon|Schilderen op nummer|Afdrukken op ware grootte",
+"pt" to "Molde de corte|Pintura por números|Impressão em tamanho real",
+"cs" to "Šablona pro vyřezávání|Malování podle čísel|Tisk ve skutečné velikosti",
+"sk" to "Šablóna na vyrezávanie|Maľovanie podľa čísel|Tlač v skutočnej veľkosti",
+"hu" to "Kivágósablon|Festés számok szerint|Életnagyságú nyomtatás",
+"ro" to "Șablon de decupare|Pictură pe numere|Imprimare la dimensiune reală",
+"bg" to "Шаблон за изрязване|Рисуване по номера|Печат в реален размер",
+"hr" to "Predložak za rezanje|Slikanje po brojevima|Ispis u stvarnoj veličini",
+"sl" to "Predloga za izrezovanje|Slikanje po številkah|Tisk v dejanski velikosti",
+"el" to "Πρότυπο κοπής|Ζωγραφική με αριθμούς|Εκτύπωση σε φυσικό μέγεθος",
+"uk" to "Шаблон для вирізання|Розфарбовування за номерами|Друк у натуральну величину",
 "en" to "Cutting template|Paint by numbers|Full-size printing",
 "fi" to "Leikkausmalli|Maalaus numeroiden mukaan|Täysikokoinen tulostus",
 "et" to "Lõikemall|Numbrite järgi värvimine|Täissuuruses printimine",
