@@ -7,7 +7,7 @@ android {
  }
  namespace = "fi.vladi.makeit"
  compileSdk = 36
- defaultConfig { applicationId = "fi.vladi.makeit"; minSdk = 24; targetSdk = 36; versionCode = 2; versionName = "0.1.1" }
+ defaultConfig { applicationId = "fi.vladi.makeit"; minSdk = 24; targetSdk = 36; versionCode = 3; versionName = "0.1.2" }
  sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/ideaAssets"))
  buildFeatures { compose = true; buildConfig = true }
  val interstitialId = providers.environmentVariable("MAKEIT_ADMOB_INTERSTITIAL_ID").orElse("").get()

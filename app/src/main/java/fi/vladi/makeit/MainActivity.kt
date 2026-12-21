@@ -1,5 +1,9 @@
 package fi.vladi.makeit
 import android.os.Bundle
+import android.os.SystemClock
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
+import java.util.Calendar
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -32,22 +36,33 @@ class MainActivity : ComponentActivity() {
   setContent {
    var lang by remember { mutableStateOf((prefs.getString("language", "en") ?: "en").takeIf { it in languages } ?: "en") }
    var guest by remember { mutableStateOf(prefs.getBoolean("guest", false)) }
+   var userName by remember { mutableStateOf(normalizeWelcomeName(prefs.getString("display_name", "").orEmpty())) }
+   var welcomeDone by rememberSaveable { mutableStateOf(false) }
+   var welcomeDeadline by rememberSaveable { mutableLongStateOf(0L) }
+   LaunchedEffect(guest,welcomeDone) {
+    if(guest && !welcomeDone) {
+     if(welcomeDeadline==0L) welcomeDeadline=SystemClock.elapsedRealtime()+WELCOME_MS
+     delay(welcomeRemaining(welcomeDeadline,SystemClock.elapsedRealtime()))
+     welcomeDone=true
+    }
+   }
+   val greeting=welcomeGreeting(lang,Calendar.getInstance().get(Calendar.HOUR_OF_DAY),userName)
    var page by remember { mutableIntStateOf(0) }
    var slotId by remember { mutableIntStateOf(-1) }
    var creativeId by remember { mutableStateOf<String?>(null) }
    var createMode by remember { mutableIntStateOf(-1) }
    var selectedIdea by remember { mutableStateOf<Int?>(null) }
    var selectedProject by remember { mutableStateOf<String?>(null) }
-   LaunchedEffect(guest){if(guest)ads.start()}
+   LaunchedEffect(guest,welcomeDone){if(guest&&welcomeDone)ads.start()}
    var previousAdPage by remember { mutableIntStateOf(page) }
    LaunchedEffect(page,guest) {
     val previous=previousAdPage
     previousAdPage=page
-    if(guest&&previous==2&&page in listOf(0,1,3))ads.returnedToList()
+    if(guest&&welcomeDone&&previous==2&&page in listOf(0,1,3))ads.returnedToList()
    }
    val labels = translations[lang] ?: translations.getValue("en")
    MaterialTheme(colorScheme = lightColorScheme(primary=Color(0xFF243D35), secondary=Color(0xFFB45D30), background=Color(0xFFF7F3EB), surface=Color(0xFFFFFCF6), surfaceVariant=Color(0xFFE5EAE1), tertiary=Color(0xFFB45D30))) {
-    Scaffold(bottomBar = { if(guest) Column { if(ads.ready && page in listOf(0,1,3)) MakeitBanner(); NavigationBar(containerColor=Color(0xFFFFFCF6)) { labels.take(5).forEachIndexed { i, s -> NavigationBarItem(selected=page==i,onClick={selectedIdea=null;selectedProject=null;creativeId=null;slotId=-1;createMode=-1;page=i},icon={Text(listOf("🏠","💡","➕","📁","⚙️")[i],fontSize=26.sp)},label={Text(s,fontSize=10.sp)}) } } } }) { pad ->
+    Scaffold(bottomBar = { if(guest&&welcomeDone) Column { if(ads.ready && page in listOf(0,1,3)) MakeitBanner(); NavigationBar(containerColor=Color(0xFFFFFCF6)) { labels.take(5).forEachIndexed { i, s -> NavigationBarItem(selected=page==i,onClick={selectedIdea=null;selectedProject=null;creativeId=null;slotId=-1;createMode=-1;page=i},icon={Text(listOf("🏠","💡","➕","📁","⚙️")[i],fontSize=26.sp)},label={Text(s,fontSize=10.sp)}) } } } }) { pad ->
      if(!guest){
       Box(Modifier.fillMaxSize().padding(pad)){
        Image(painterResource(R.drawable.welcome_background),contentDescription=null,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
@@ -69,6 +84,8 @@ class MainActivity : ComponentActivity() {
         }
        }
       }
+     } else if(!welcomeDone) {
+      MakeitWelcome(greeting,Modifier.padding(pad))
      } else Box(Modifier.fillMaxSize().padding(pad)){
       Image(painterResource(R.drawable.makeit_background),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
       Box(Modifier.fillMaxSize().background(Color(0xFFF7F3EB).copy(alpha=0.66f)))
@@ -84,6 +101,15 @@ class MainActivity : ComponentActivity() {
         }
        }
        if(guest) {
+        val profileLabels=welcomeLabels[lang]?:welcomeLabels.getValue("en")
+        var nameDraft by rememberSaveable(userName){mutableStateOf(userName)}
+        OutlinedTextField(value=nameDraft,onValueChange={nameDraft=it.take(MAX_WELCOME_NAME_LENGTH)},label={Text(profileLabels[3])},modifier=Modifier.fillMaxWidth(),singleLine=true)
+        Button(enabled=normalizeWelcomeName(nameDraft)!=userName,onClick={
+         val updated=normalizeWelcomeName(nameDraft)
+         prefs.edit().putString("display_name",updated).apply()
+         userName=updated
+         nameDraft=updated
+        },modifier=Modifier.fillMaxWidth()){Text(profileLabels[4])}
         if(ads.privacyRequired) OutlinedButton(onClick={ads.privacy()},modifier=Modifier.fillMaxWidth()){Text(privacyLabels.getValue(lang))}
         val guide=manualLabels.getValue(lang)
         var showManual by remember{mutableStateOf(false)}
@@ -93,7 +119,7 @@ class MainActivity : ComponentActivity() {
        if(!guest) Button(onClick={guest=true;prefs.edit().putBoolean("guest",true).apply()},modifier=Modifier.fillMaxWidth()){Text(backupLabels.getValue(lang)[4])}
       } else if(page==0) {
        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF243D35)),shape=RoundedCornerShape(24.dp)) {
-        Column(Modifier.fillMaxWidth().padding(24.dp)) { Text("✦",color=Color(0xFFF5AD69),fontSize=48.sp); Text(labels[7],color=Color.White,style=MaterialTheme.typography.headlineMedium) }
+        Column(Modifier.fillMaxWidth().padding(24.dp)) { Text("✦",color=Color(0xFFF5AD69),fontSize=48.sp); Text(greeting,color=Color.White,style=MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(6.dp)); Text(labels[7],color=Color.White,style=MaterialTheme.typography.titleMedium) }
        }
        listOf(2,1,3).forEachIndexed { j,i -> Card(onClick={createMode=-1;page=i}, colors=CardDefaults.cardColors(containerColor=listOf(Color(0xFFFFD9B8),Color(0xFFD8E7DC),Color(0xFFDCE4F4))[j]),shape=RoundedCornerShape(20.dp)){Row(Modifier.fillMaxWidth().heightIn(min=100.dp).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(20.dp)){Text(listOf("🎨","💡","📁")[j],fontSize=48.sp);Text(labels[i],Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall)}} }
       } else if(page==1) { IdeasCatalog(lang) { id -> selectedProject=null;selectedIdea=id;createMode=-1;page=2 }; SlotIdeas(lang){id->slotId=id;selectedIdea=null;selectedProject=null;creativeId=null;createMode=3;page=2} } else if(page==2 && createMode==3 && slotId in 0..4) { OutlinedButton(onClick={val own=slotId==4;val saved=creativeId!=null;slotId=-1;creativeId=null;createMode=-1;page=if(saved)3 else if(own)2 else 1}){Text("‹ "+labels[if(creativeId!=null)3 else if(slotId==4)2 else 1])}; val slotContext=LocalContext.current; val slotProject=remember(creativeId){creativeId?.let{runCatching{creativeSettings(java.io.File(creativeRoot(slotContext),it))}.getOrNull()}}; key(creativeId,slotId){SlotEditor(lang,slotId,slotProject,creativeId,ads::completedProject)} } else if(page==2 && createMode==-1) { if(selectedIdea!=null) OutlinedButton(onClick={selectedIdea=null;page=1}){Text("‹ "+labels[1])}; CreateModeMenu(lang,labels[8],if(selectedIdea==null)slotCreateLabel(lang) else null) { mode->if(mode==3){slotId=4;creativeId=null};createMode=mode } } else if(page==2 && createMode in 1..2) { OutlinedButton(onClick={createMode=-1;creativeId=null}){Text("‹ "+labels[2])}; NumberPaintingEditor(lang,createMode==2,selectedIdea,creativeId,ads::completedProject) } else if(page==2 || page==3) { if(page==3){ val context=LocalContext.current; var revision by remember{mutableIntStateOf(0)}; var deleteCreative by remember{mutableStateOf<java.io.File?>(null)}; val projectActions=projectLabels[lang]?:projectLabels.getValue("en"); deleteCreative?.let{folder->AlertDialog(onDismissRequest={deleteCreative=null},title={Text(projectActions[5]+"?")},text={Text(runCatching{creativeSettings(folder).optString("name")}.getOrDefault(folder.name))},confirmButton={TextButton(onClick={folder.deleteRecursively();revision++;deleteCreative=null}){Text(projectActions[5])}},dismissButton={TextButton(onClick={deleteCreative=null}){Text(projectActions[6])}})}; val folders=remember(revision){creativeList(context)}; for(folder in folders){val j=remember(folder){runCatching{creativeSettings(folder)}.getOrNull()};if(j!=null) Card(Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick={selectedIdea=null;selectedProject=null;creativeId=folder.name;if(j.has("slotId")){slotId=j.optInt("slotId");createMode=3}else{createMode=if(j.optBoolean("fullColor"))2 else 1};page=2},modifier=Modifier.weight(1f)){Text(j.optString("name"))};TextButton(onClick={deleteCreative=folder}){MakeitActionLabel("🗑️",projectActions[5])}}}} }; if(page==2) OutlinedButton(onClick={createMode=-1;selectedProject=null}){Text("‹ "+labels[2])}; key(page,selectedIdea){PatternEditor(lang, page==3, selectedProject, { id -> selectedIdea=null;selectedProject=id;createMode=0;page=2 },selectedIdea,ads::completedProject)} } else { Text(labels[page],style=MaterialTheme.typography.headlineMedium); Text(labels[8]) }
