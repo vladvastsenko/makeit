@@ -16,6 +16,10 @@ internal class MakeitAds(private val activity:Activity){
  var ready by mutableStateOf(false)
  var privacyRequired by mutableStateOf(false)
  private var initialized=false
+ private var initializing=false
+ private var consentReadyGeneration=-1
+ private var allowed=false
+ private fun canUseNetwork()=allowed&&hasInternet(activity)&&!activity.isFinishing&&!activity.isDestroyed
  private val frequency=BalancedInterstitial(activity)
  private var interstitial:InterstitialAd?=null
  private var loading=false
@@ -23,7 +27,7 @@ internal class MakeitAds(private val activity:Activity){
  private var generation=0
  fun completedProject(){frequency.completed()}
  fun returnedToList(){
-  if(!frequency.transition()||!ready||!consent.canRequestAds()||showing)return
+  if(!canUseNetwork()||!frequency.transition()||!ready||!consent.canRequestAds()||showing)return
   if(activity.isFinishing||activity.isDestroyed||!activity.hasWindowFocus())return
   val ad=interstitial?:run{preload();return}
   interstitial=null
@@ -37,31 +41,49 @@ internal class MakeitAds(private val activity:Activity){
  }
  private fun preload(){
   val id=BuildConfig.INTERSTITIAL_ID
-  if(id.isBlank()||!ready||!consent.canRequestAds()||activity.isDestroyed||loading||interstitial!=null)return
+  if(!canUseNetwork()||id.isBlank()||!ready||!consent.canRequestAds()||loading||interstitial!=null)return
   loading=true
   val token=generation
   InterstitialAd.load(activity,id,AdRequest.Builder().build(),object:InterstitialAdLoadCallback(){
-   override fun onAdLoaded(ad:InterstitialAd){if(token==generation){loading=false;if(ready)interstitial=ad}}
+   override fun onAdLoaded(ad:InterstitialAd){if(token==generation){loading=false;if(ready&&canUseNetwork())interstitial=ad}}
    override fun onAdFailedToLoad(error:LoadAdError){if(token==generation)loading=false}
   })
  }
- fun start(){
+ fun enable(value:Boolean){
+  if(!value){
+   if(allowed){allowed=false;generation++;ready=false;loading=false;interstitial=null}
+   return
+  }
+  if(allowed||!hasInternet(activity))return
+  allowed=true
+  val token=++generation
+  if(!canUseNetwork())return
   consent.requestConsentInfoUpdate(activity,ConsentRequestParameters.Builder().build(),{
-   UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity){refresh()}
-  },{refresh()})
+   if(token==generation&&canUseNetwork()){
+    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity){if(token==generation)refresh()}
+   }
+  },{if(token==generation)refresh()})
  }
  private fun refresh(){
+  if(!canUseNetwork())return
   privacyRequired=consent.privacyOptionsRequirementStatus==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
   ready=false
   if(consent.canRequestAds()){
+   consentReadyGeneration=generation
    if(initialized){ready=true;preload();return}
-   initialized=true
-   MobileAds.initialize(activity){activity.runOnUiThread{ready=consent.canRequestAds();preload()}}
+   if(initializing)return
+   initializing=true
+   MobileAds.initialize(activity){activity.runOnUiThread{
+    initialized=true;initializing=false
+    if(consentReadyGeneration==generation&&canUseNetwork()&&consent.canRequestAds()){ready=true;preload()}
+   }}
   }
  }
  fun privacy(){
+  if(!canUseNetwork()||!privacyRequired)return
   ready=false;generation++;loading=false;interstitial=null;frequency.clearActions()
-  UserMessagingPlatform.showPrivacyOptionsForm(activity){refresh()}
+  val token=generation
+  UserMessagingPlatform.showPrivacyOptionsForm(activity){if(token==generation)refresh()}
  }
 }
 private const val LIVE_BANNER="ca-app-pub-5274592019802045/8437252898"

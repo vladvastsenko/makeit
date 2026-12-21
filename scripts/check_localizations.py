@@ -24,5 +24,5 @@ for path in sorted((root / "app/src/main/java/fi/vladi/makeit").glob("*.kt")):
     for lang in langs:
         assert groups[lang] == groups["en"], f"{path.name}: mismatched UI bundle lengths in {lang}"
     total += len(groups["en"])
-assert total >= 29, f"Unexpected missing UI bundles: {total}"
+assert total >= 30, f"Unexpected missing UI bundles: {total}"
 print(f"Verified {total} label bundles across {len(langs)} languages.")

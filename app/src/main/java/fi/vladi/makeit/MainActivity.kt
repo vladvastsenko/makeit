@@ -1,5 +1,9 @@
 package fi.vladi.makeit
 import android.os.Bundle
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.lifecycle.Lifecycle
 import android.os.SystemClock
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.delay
@@ -29,11 +33,36 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
+ private var online by mutableStateOf(false)
+ private var networkCallback:ConnectivityManager.NetworkCallback?=null
+ private fun refreshInternet(){online=hasInternet(this)}
+ override fun onStart(){
+  super.onStart()
+  refreshInternet()
+  val cm=getSystemService(ConnectivityManager::class.java)?:return
+  val callback=object:ConnectivityManager.NetworkCallback(){
+   private fun changed(){runOnUiThread{if(networkCallback===this)refreshInternet()}}
+   override fun onAvailable(network:Network){changed()}
+   override fun onLost(network:Network){changed()}
+   override fun onCapabilitiesChanged(network:Network,capabilities:NetworkCapabilities){changed()}
+  }
+  networkCallback=callback
+  try{cm.registerDefaultNetworkCallback(callback)}catch(_:RuntimeException){networkCallback=null}
+  refreshInternet()
+ }
+ override fun onResume(){super.onResume();refreshInternet()}
+ override fun onStop(){
+  networkCallback?.let{callback->runCatching{getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback)}}
+  networkCallback=null
+  super.onStop()
+ }
  override fun onCreate(savedInstanceState: Bundle?) {
   super.onCreate(savedInstanceState)
   val prefs = getSharedPreferences("makeit", MODE_PRIVATE)
   val ads=MakeitAds(this)
+  refreshInternet()
   setContent {
+   LaunchedEffect(Unit){while(true){if(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))refreshInternet();delay(3000)}}
    var lang by remember { mutableStateOf((prefs.getString("language", "en") ?: "en").takeIf { it in languages } ?: "en") }
    var guest by remember { mutableStateOf(prefs.getBoolean("guest", false)) }
    var userName by remember { mutableStateOf(normalizeWelcomeName(prefs.getString("display_name", "").orEmpty())) }
@@ -53,16 +82,19 @@ class MainActivity : ComponentActivity() {
    var createMode by remember { mutableIntStateOf(-1) }
    var selectedIdea by remember { mutableStateOf<Int?>(null) }
    var selectedProject by remember { mutableStateOf<String?>(null) }
-   LaunchedEffect(guest,welcomeDone){if(guest&&welcomeDone)ads.start()}
+   var admitted by remember { mutableStateOf(false) }
+   val access=makeitAccess(guest,welcomeDone,online,admitted)
+   LaunchedEffect(guest,welcomeDone,online){if(guest&&welcomeDone&&online)admitted=true}
+   DisposableEffect(ads,access.allowAds){ads.enable(access.allowAds);onDispose{ads.enable(false)}}
    var previousAdPage by remember { mutableIntStateOf(page) }
    LaunchedEffect(page,guest) {
     val previous=previousAdPage
     previousAdPage=page
-    if(guest&&welcomeDone&&previous==2&&page in listOf(0,1,3))ads.returnedToList()
+    if(access.allowAds&&previous==2&&page in listOf(0,1,3))ads.returnedToList()
    }
    val labels = translations[lang] ?: translations.getValue("en")
    MaterialTheme(colorScheme = lightColorScheme(primary=Color(0xFF243D35), secondary=Color(0xFFB45D30), background=Color(0xFFF7F3EB), surface=Color(0xFFFFFCF6), surfaceVariant=Color(0xFFE5EAE1), tertiary=Color(0xFFB45D30))) {
-    Scaffold(bottomBar = { if(guest&&welcomeDone) Column { if(ads.ready && page in listOf(0,1,3)) MakeitBanner(); NavigationBar(containerColor=Color(0xFFFFFCF6)) { labels.take(5).forEachIndexed { i, s -> NavigationBarItem(selected=page==i,onClick={selectedIdea=null;selectedProject=null;creativeId=null;slotId=-1;createMode=-1;page=i},icon={Text(listOf("🏠","💡","➕","📁","⚙️")[i],fontSize=26.sp)},label={Text(s,fontSize=10.sp)}) } } } }) { pad ->
+    Scaffold(bottomBar = { if(access.allowAds) Column { if(ads.ready && page in listOf(0,1,3)) MakeitBanner(); NavigationBar(containerColor=Color(0xFFFFFCF6)) { labels.take(5).forEachIndexed { i, s -> NavigationBarItem(selected=page==i,onClick={selectedIdea=null;selectedProject=null;creativeId=null;slotId=-1;createMode=-1;page=i},icon={Text(listOf("🏠","💡","➕","📁","⚙️")[i],fontSize=26.sp)},label={Text(s,fontSize=10.sp)}) } } } }) { pad ->
      if(!guest){
       Box(Modifier.fillMaxSize().padding(pad)){
        Image(painterResource(R.drawable.welcome_background),contentDescription=null,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
@@ -86,7 +118,7 @@ class MainActivity : ComponentActivity() {
       }
      } else if(!welcomeDone) {
       MakeitWelcome(greeting,Modifier.padding(pad))
-     } else Box(Modifier.fillMaxSize().padding(pad)){
+     } else if(access.keepWorkspace) Box(Modifier.fillMaxSize().padding(pad)){
       Image(painterResource(R.drawable.makeit_background),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
       Box(Modifier.fillMaxSize().background(Color(0xFFF7F3EB).copy(alpha=0.66f)))
       Column(Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -126,6 +158,7 @@ class MainActivity : ComponentActivity() {
      }
      }
     }
+    if(access.blocked) InternetRequiredDialog(lang,::refreshInternet,{finish()})
    }
   }
  }

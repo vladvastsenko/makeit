@@ -108,7 +108,7 @@ jobs:
           tools="$(dirname "$apksigner")"
           apk=app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
           mkdir -p dist
-          output=dist/MakeIt-0.1.2-arm64-debug.apk
+          output=dist/MakeIt-0.1.3-arm64-debug.apk
           "$apksigner" sign --ks "$signing_dir/makeit.keystore" --ks-key-alias "$MAKEIT_KEY_ALIAS" --ks-pass env:MAKEIT_KEYSTORE_PASSWORD --key-pass env:MAKEIT_KEY_PASSWORD --out "$output" "$apk"
           "$apksigner" verify --verbose --print-certs "$output" > "$signing_dir/verification.txt"
           actual="$(sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p' "$signing_dir/verification.txt")"
@@ -120,7 +120,7 @@ jobs:
         if: needs.signing.outputs.ready != 'true'
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk dist/MakeIt-0.1.2-temporary-debug-arm64.apk
+          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk dist/MakeIt-0.1.3-temporary-debug-arm64.apk
           echo "::warning::Temporary debug signature: do not uninstall a previous app to install this APK."
       - name: Verify phone APK
         run: |
