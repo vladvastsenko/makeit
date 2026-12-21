@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.*
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.ump.*
 
 internal class MakeitAds(private val activity:Activity){
@@ -14,6 +16,35 @@ internal class MakeitAds(private val activity:Activity){
  var ready by mutableStateOf(false)
  var privacyRequired by mutableStateOf(false)
  private var initialized=false
+ private val frequency=BalancedInterstitial(activity)
+ private var interstitial:InterstitialAd?=null
+ private var loading=false
+ private var showing=false
+ private var generation=0
+ fun completedProject(){frequency.completed()}
+ fun returnedToList(){
+  if(!frequency.transition()||!ready||!consent.canRequestAds()||showing)return
+  if(activity.isFinishing||activity.isDestroyed||!activity.hasWindowFocus())return
+  val ad=interstitial?:run{preload();return}
+  interstitial=null
+  showing=true
+  ad.fullScreenContentCallback=object:FullScreenContentCallback(){
+   override fun onAdShowedFullScreenContent(){frequency.displayed()}
+   override fun onAdDismissedFullScreenContent(){showing=false;preload()}
+   override fun onAdFailedToShowFullScreenContent(error:AdError){showing=false;preload()}
+  }
+  ad.show(activity)
+ }
+ private fun preload(){
+  val id=BuildConfig.INTERSTITIAL_ID
+  if(id.isBlank()||!ready||!consent.canRequestAds()||activity.isDestroyed||loading||interstitial!=null)return
+  loading=true
+  val token=generation
+  InterstitialAd.load(activity,id,AdRequest.Builder().build(),object:InterstitialAdLoadCallback(){
+   override fun onAdLoaded(ad:InterstitialAd){if(token==generation){loading=false;if(ready)interstitial=ad}}
+   override fun onAdFailedToLoad(error:LoadAdError){if(token==generation)loading=false}
+  })
+ }
  fun start(){
   consent.requestConsentInfoUpdate(activity,ConsentRequestParameters.Builder().build(),{
    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity){refresh()}
@@ -23,13 +54,13 @@ internal class MakeitAds(private val activity:Activity){
   privacyRequired=consent.privacyOptionsRequirementStatus==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
   ready=false
   if(consent.canRequestAds()){
-   if(initialized){ready=true;return}
+   if(initialized){ready=true;preload();return}
    initialized=true
-   MobileAds.initialize(activity){activity.runOnUiThread{ready=consent.canRequestAds()}}
+   MobileAds.initialize(activity){activity.runOnUiThread{ready=consent.canRequestAds();preload()}}
   }
  }
  fun privacy(){
-  ready=false
+  ready=false;generation++;loading=false;interstitial=null;frequency.clearActions()
   UserMessagingPlatform.showPrivacyOptionsForm(activity){refresh()}
  }
 }

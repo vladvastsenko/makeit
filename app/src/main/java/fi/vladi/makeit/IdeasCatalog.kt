@@ -16,20 +16,20 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
 private val labels=mapOf(
- "en" to "Girls|Boys|Pairs|With animals|Christmas gingerbread".split('|'),
- "fi" to "Tytöt|Pojat|Parit|Eläinten kanssa|Joulupiparit".split('|'),
- "et" to "Tüdrukud|Poisid|Paarid|Loomadega|Jõulupiparkoogid".split('|'),
- "ru" to "Девочки|Мальчики|Пары|С животными|Рождественские пряники".split('|'),
- "sv" to "Flickor|Pojkar|Par|Med djur|Julpepparkakor".split('|'),
- "de" to "Mädchen|Jungen|Paare|Mit Tieren|Weihnachtslebkuchen".split('|'),
- "fr" to "Filles|Garçons|Duos|Avec des animaux|Pain d’épices de Noël".split('|'),
- "pl" to "Dziewczynki|Chłopcy|Pary|Ze zwierzętami|Pierniki świąteczne".split('|'),
- "es" to "Niñas|Niños|Parejas|Con animales|Galletas navideñas".split('|'),
- "it" to "Bambine|Bambini|Coppie|Con animali|Pan di zenzero natalizio".split('|'),
- "lv" to "Meitenes|Zēni|Pāri|Ar dzīvniekiem|Ziemassvētku piparkūkas".split('|'),
- "lt" to "Mergaitės|Berniukai|Poros|Su gyvūnais|Kalėdiniai meduoliai".split('|'),
- "nb" to "Jenter|Gutter|Par|Med dyr|Julepepperkaker".split('|'),
- "da" to "Piger|Drenge|Par|Med dyr|Julepeberkager".split('|')
+ "en" to "Characters|Pairs|With animals|Christmas gingerbread".split('|'),
+ "fi" to "Hahmot|Parit|Eläinten kanssa|Joulupiparit".split('|'),
+ "et" to "Tegelased|Paarid|Loomadega|Jõulupiparkoogid".split('|'),
+ "ru" to "Персонажи|Пары|С животными|Рождественские пряники".split('|'),
+ "sv" to "Figurer|Par|Med djur|Julpepparkakor".split('|'),
+ "de" to "Figuren|Paare|Mit Tieren|Weihnachtslebkuchen".split('|'),
+ "fr" to "Personnages|Duos|Avec des animaux|Pain d’épices de Noël".split('|'),
+ "pl" to "Postacie|Pary|Ze zwierzętami|Pierniki świąteczne".split('|'),
+ "es" to "Personajes|Parejas|Con animales|Galletas navideñas".split('|'),
+ "it" to "Personaggi|Coppie|Con animali|Pan di zenzero natalizio".split('|'),
+ "lv" to "Tēli|Pāri|Ar dzīvniekiem|Ziemassvētku piparkūkas".split('|'),
+ "lt" to "Personažai|Poros|Su gyvūnais|Kalėdiniai meduoliai".split('|'),
+ "nb" to "Figurer|Par|Med dyr|Julepepperkaker".split('|'),
+ "da" to "Figurer|Par|Med dyr|Julepeberkager".split('|')
 )
 private data class CatalogImage(val category:Int,val number:Int,val file:String)
 private fun catalog(context:Context):List<CatalogImage>{
@@ -61,7 +61,7 @@ fun IdeasCatalog(lang:String,onCreate:(Int)->Unit){
  val context=LocalContext.current
  val items=remember(context){catalog(context)}
  val titles=labels[lang]?:labels.getValue("en")
- for(category in listOf(3,4,0,1,2)){
+ for(category in listOf(2,3,0,1)){
   Text(titles[category],style=MaterialTheme.typography.titleLarge)
   val ids=items.indices.filter{items[it].category==category}
   for(row in ids.chunked(2)){

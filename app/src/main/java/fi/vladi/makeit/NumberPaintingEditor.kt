@@ -39,7 +39,7 @@ private val paintLabels=mapOf(
 "nb" to "Velg bilde|Farger|Detaljer|Minste område|Opprett|Fargevisning|Bredde (cm)|Høyde (cm)|Eksporter PDF|Behandler|Ferdig|Feil",
 "da" to "Vælg billede|Farver|Detaljer|Mindste område|Opret|Farvevisning|Bredde (cm)|Højde (cm)|Eksportér PDF|Behandler|Færdig|Fejl")
 @Composable
-internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedIdea:Int?=null,creativeId:String?=null){
+internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedIdea:Int?=null,creativeId:String?=null,onCompleted:()->Unit={}){
  val t=(paintLabels[lang]?:paintLabels.getValue("en")).split('|')
  val context=LocalContext.current;val scope=rememberCoroutineScope()
  var isolated by remember{mutableStateOf<Bitmap?>(null)}
@@ -61,8 +61,10 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  var busy by remember{mutableStateOf(false)}
  var status by remember{mutableStateOf("")}
  var pending by remember{mutableStateOf<java.io.File?>(null)}
- LaunchedEffect(creativeId){if(creativeId!=null){busy=true;try{val folder=java.io.File(creativeRoot(context),creativeId);val j=withContext(Dispatchers.IO){creativeSettings(folder)};val b=withContext(Dispatchers.IO){creativeImage(folder,"source.png")?:error("image")};source=b;isolated=withContext(Dispatchers.IO){creativeImage(folder,"isolated.png")};width=j.getString("width");height=j.getString("height");a3=j.getBoolean("a3");lineMm=j.optDouble("lineMm",0.25).toFloat().coerceIn(0.15f,0.6f);landscape=j.optBoolean("landscape");fitOne=j.optBoolean("fitOne");colors=j.optInt("colors",16);detail=j.optInt("detail",480);minimum=j.optInt("minimum",80);if(!fullColor)result=withContext(Dispatchers.Default){numberPainting(b,colors,detail,minimum)}}catch(e:Exception){status=t[11]}finally{busy=false}}}
- LaunchedEffect(selectedIdea){if(selectedIdea!=null){busy=true;try{val b=withContext(Dispatchers.IO){ideaBitmap(context,selectedIdea)};source=b;isolated=null;result=null;height="30";width=(30.0*b.width/b.height).toString()}catch(e:Exception){status=t[11]}finally{busy=false}}}
+ var showPdf by remember{mutableStateOf(false)}
+ var projectName by remember{mutableStateOf("")}
+ LaunchedEffect(creativeId){if(creativeId!=null){busy=true;try{val folder=java.io.File(creativeRoot(context),creativeId);val j=withContext(Dispatchers.IO){creativeSettings(folder)};val b=withContext(Dispatchers.IO){creativeImage(folder,"source.png")?:error("image")};source=b;projectName=j.optString("name");isolated=withContext(Dispatchers.IO){creativeImage(folder,"isolated.png")};width=j.getString("width");height=j.getString("height");a3=j.getBoolean("a3");lineMm=j.optDouble("lineMm",0.25).toFloat().coerceIn(0.15f,0.6f);landscape=j.optBoolean("landscape");fitOne=j.optBoolean("fitOne");colors=j.optInt("colors",16);detail=j.optInt("detail",480);minimum=j.optInt("minimum",80);if(!fullColor)result=withContext(Dispatchers.Default){numberPainting(b,colors,detail,minimum)}}catch(e:Exception){status=t[11]}finally{busy=false}}}
+ LaunchedEffect(selectedIdea){if(selectedIdea!=null){busy=true;try{val b=withContext(Dispatchers.IO){ideaBitmap(context,selectedIdea)};source=b;projectName=ideaName(context,lang,selectedIdea);isolated=null;result=null;height="30";width=(30.0*b.width/b.height).toString()}catch(e:Exception){status=t[11]}finally{busy=false}}}
  val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->
   if(uri!=null){busy=true;scope.launch{
    try{
@@ -120,13 +122,13 @@ internal fun NumberPaintingEditor(lang:String,fullColor:Boolean=false,selectedId
  val layout=if(!fullColor&&fitOne){source?.let{b->val paper=SheetLayout(1.0,1.0,a3,landscape);val scale=minOf(paper.usableW.toDouble()/b.width,paper.usableH.toDouble()/b.height);SheetLayout(minOf(paper.usableW.toDouble(),b.width*scale),minOf(paper.usableH.toDouble(),b.height*scale),a3,landscape,true)}}else if(w!=null&&h!=null&&w in 0.1..1000.0&&h in 0.1..1000.0)SheetLayout(w*10,h*10,a3,!fullColor&&landscape)else null
  Button(onClick={val plan=layout?:return@Button;val data=result;val image=isolated?:source;if(fullColor&&image==null||!fullColor&&data==null)return@Button;busy=true;scope.launch{
   var temp:java.io.File?=null
-  try{val file=withContext(Dispatchers.IO){java.io.File.createTempFile("painting-", ".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->if(fullColor)exportColorPrint(requireNotNull(image),plan,out)else exportNumberPainting(requireNotNull(data),plan,out,lineMm)}}};pending=file;saver.launch(if(fullColor)"makeit-color.pdf" else "makeit-painting.pdf")}
+  try{val file=withContext(Dispatchers.IO){java.io.File.createTempFile("painting-", ".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->if(fullColor)exportColorPrint(requireNotNull(image),plan,out)else exportNumberPainting(requireNotNull(data),plan,out,lineMm)}}};pending=file;showPdf=true;busy=false}
   catch(e:Exception){temp?.delete();pending=null;status=t[11];busy=false}
  }},enabled=!busy&&(if(fullColor)source!=null else result!=null)&&layout!=null&&layout.count in 1..400){MakeitActionLabel("🖨️",t[8])}
+ if(showPdf)pending?.let{file->SlotPdfPreview(file,lang,onCancel={showPdf=false;pending=null;file.delete();busy=false},onSave={showPdf=false;busy=true;try{saver.launch(if(fullColor)"makeit-color.pdf" else "makeit-painting.pdf")}catch(e:Exception){pending=null;file.delete();busy=false;status=t[11]}})}
  val saveLabel=mapOf("en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").getValue(lang)
- var projectName by remember{mutableStateOf("")}
  OutlinedTextField(projectName,{projectName=it},label={MakeitActionLabel("💾",saveLabel)},singleLine=true,enabled=!busy)
- Button(onClick={val b=source?:return@Button;val mask=isolated;val j=org.json.JSONObject().put("name",projectName.ifBlank{if(fullColor)"Color" else "Painting"}).put("fullColor",fullColor).put("width",width).put("height",height).put("a3",a3).put("lineMm",lineMm.toDouble()).put("landscape",landscape).put("fitOne",fitOne).put("colors",colors).put("detail",detail).put("minimum",minimum);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,b,mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=!busy&&source!=null&&layout!=null){MakeitActionLabel("💾",saveLabel)}
+ Button(onClick={val b=source?:return@Button;val mask=isolated;val j=org.json.JSONObject().put("name",projectName.ifBlank{if(fullColor)"Color" else "Painting"}).put("fullColor",fullColor).put("width",width).put("height",height).put("a3",a3).put("lineMm",lineMm.toDouble()).put("landscape",landscape).put("fitOne",fitOne).put("colors",colors).put("detail",detail).put("minimum",minimum);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,b,mask,j)};status=t[10];onCompleted()}catch(e:Exception){status=t[11]}finally{busy=false}}},enabled=!busy&&source!=null&&layout!=null){MakeitActionLabel("💾",saveLabel)}
  if(busy){CircularProgressIndicator();Text(t[9])}
  if(status.isNotEmpty())Text(status)
 }

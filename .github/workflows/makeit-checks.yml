@@ -1,0 +1,39 @@
+name: MakeIt compile and geometry checks
+on:
+  pull_request:
+  push:
+    branches: [release/makeit-play-readiness]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Locate welcome artwork
+        run: |
+          ls -la
+          find . -iname '*.png' -not -path './.git/*'
+          file=fon.png
+          test -s "$file"
+          mkdir -p app/src/main/res/drawable-nodpi
+          cp "$file" app/src/main/res/drawable-nodpi/welcome_background.png
+          test -s iconka.png
+          test -s background.png
+          cp iconka.png app/src/main/res/drawable-nodpi/makeit_icon.png
+          cp background.png app/src/main/res/drawable-nodpi/makeit_background.png
+      - name: Compile Android and run geometry unit tests
+        run: gradle :app:testDebugUnitTest :app:compileDebugKotlin --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: makeit-test-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn

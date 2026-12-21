@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 
 @Composable
-fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:String?=null, onOpenProject:(String)->Unit={}, selectedIdea:Int?=null) {
+fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:String?=null, onOpenProject:(String)->Unit={}, selectedIdea:Int?=null, onCompleted:()->Unit={}) {
  val t = editorLabels[lang] ?: editorLabels.getValue("en")
  val context = LocalContext.current
  var uri by remember { mutableStateOf<Uri?>(null) }
@@ -170,6 +170,8 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  val h=height.replace(',','.').toDoubleOrNull()
  val layout=if(w!=null&&h!=null&&w in 0.1..1000.0&&h in 0.1..1000.0) SheetLayout(w*10,h*10,a3) else null
  var pendingPdf by remember { mutableStateOf<java.io.File?>(null) }
+ var pdfPreview by remember { mutableStateOf(false) }
+ var suggestedPdfName by remember { mutableStateOf("makeit.pdf") }
  val saver=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dest ->
   val temp=pendingPdf
   pendingPdf=null
@@ -210,14 +212,23 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
       val canvas=android.graphics.Canvas(edited)
       val pen=android.graphics.Paint().apply{strokeWidth=3f;strokeCap=android.graphics.Paint.Cap.ROUND}
       for((a,b,e) in exportStrokes){pen.color=if(e)android.graphics.Color.WHITE else android.graphics.Color.BLACK;canvas.drawLine(a.x*edited.width,a.y*edited.height,b.x*edited.width,b.y*edited.height,pen)}
-      file.outputStream().use{exportPattern(edited,plan,it,skip,line)}
+      try{file.outputStream().use{exportPattern(edited,plan,it,skip,line,slotJoinGuide(lang))}}finally{edited.recycle()}
       android.os.ParcelFileDescriptor.open(file,android.os.ParcelFileDescriptor.MODE_READ_ONLY).use{fd->android.graphics.pdf.PdfRenderer(fd).use{check(it.pageCount>0)}}
       file
      }catch(e:Exception){file.delete();throw e}
     }
-    temp=prepared;pendingPdf=prepared;saver.launch(name)
+    temp=prepared;pendingPdf=prepared;suggestedPdfName=name;pdfPreview=true;busy=false
    }catch(e:Exception){temp?.delete();pendingPdf=null;busy=false;status=extra[3]+" ("+e.javaClass.simpleName+")"}
   }
+ }
+ if(pdfPreview)pendingPdf?.let { pdf ->
+  SlotPdfPreview(pdf,lang,onCancel={
+   pdfPreview=false;pendingPdf=null;pdf.delete()
+  },onSave={
+   pdfPreview=false;busy=true
+   try{saver.launch(suggestedPdfName)}
+   catch(e:Exception){pendingPdf=null;pdf.delete();busy=false;status=extra[3]+" ("+e.javaClass.simpleName+")"}
+  })
  }
  var pendingReplace by remember { mutableStateOf<(() -> Unit)?>(null) }
  fun replaceDraft(action:()->Unit){if(bitmap!=null)pendingReplace=action else action()}
@@ -251,7 +262,7 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  try{check(b.compress(Bitmap.CompressFormat.PNG,100,out));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
  writeProject(java.io.File(dir,id+".json"),json)
  }
- projectId=id;refresh++;status=more[6];busy=false;after()
+ projectId=id;refresh++;status=more[6];busy=false;onCompleted();after()
  }catch(e:Exception){status=extra[3]}finally{busy=false}
  }
  }
@@ -480,7 +491,7 @@ private val advancedLabels=mapOf(
 "nb" to listOf("Angre","Gjør om","Sirkel","Oval","Legg til","Lagre prosjekt","Prosjekt lagret"),
 "da" to listOf("Fortryd","Gentag","Cirkel","Oval","Tilføj","Gem projekt","Projekt gemt"))
 
-private val projectLabels=mapOf(
+internal val projectLabels=mapOf(
 "en" to listOf("Projects","Name","Open","Rename","Duplicate","Delete","Cancel"),
 "fi" to listOf("Projektit","Nimi","Avaa","Nimeä uudelleen","Kopioi","Poista","Peruuta"),
 "et" to listOf("Projektid","Nimi","Ava","Nimeta ümber","Dubleeri","Kustuta","Loobu"),

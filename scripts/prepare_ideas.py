@@ -8,7 +8,11 @@ source, target = map(pathlib.Path, sys.argv[1:])
 target.mkdir(parents=True, exist_ok=True)
 catalog = json.loads((source / "catalog.json").read_text(encoding="utf-8"))
 items = [item for group in catalog for item in group["images"]]
+assert [group["category"] for group in catalog] == ["characters", "pairs", "animals", "christmas"]
 assert len(items) == 22
+assert len({item["file"] for item in items}) == len(items)
+assert len({item["id"] for item in items}) == len(items)
+assert sorted(item["galleryNumber"] for item in items) == list(range(1, 23))
 for old in target.glob("*.webp"):
     old.unlink()
 before = after = 0

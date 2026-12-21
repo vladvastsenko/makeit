@@ -60,13 +60,13 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
 "lt" to "Spausdinkite 100% masteliu. Patikrinkite 50 mm kvadratą. Sujunkite lapus, išpjaukite A ir B ir sujunkite įpjovas 90° kampu. Pirmiausia išbandykite ant atraižos.",
 "nb" to "Skriv ut i 100 %. Kontroller 50 mm-ruten. Sett sammen arkene, skjær ut A og B og sett sporene sammen i 90°. Test først på en restbit.",
 "da" to "Udskriv i 100 %. Kontrollér 50 mm-firkanten. Saml arkene, skær A og B ud og saml slidserne i 90°. Test først på et reststykke.")
-@Composable internal fun SlotEditor(lang:String,id:Int,project:org.json.JSONObject?=null,projectId:String?=null){
+@Composable internal fun SlotEditor(lang:String,id:Int,project:org.json.JSONObject?=null,projectId:String?=null,onCompleted:()->Unit={}){
  val t=slotText(lang);val figureName=if(id==4)slotOwnLabel(lang) else t[id+1];val context=LocalContext.current;val scope=rememberCoroutineScope()
  var width by remember(id){mutableStateOf(project?.optString("width","30")?:"30")};var height by remember(id){mutableStateOf(project?.optString("height","60")?:"60")}
  var thickness by remember{mutableStateOf(project?.optString("thickness","6")?:"6")};var tolerance by remember{mutableStateOf(project?.optString("tolerance","0.2")?:"0.2")}
  var a3 by remember{mutableStateOf(project?.optBoolean("a3")?:false)};var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("")};var pending by remember{mutableStateOf<File?>(null)}
  var showPdf by remember{mutableStateOf(false)}
- val saver=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){uri->val f=pending;pending=null;scope.launch{try{if(uri!=null&&f!=null){withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)?.use{out->f.inputStream().use{it.copyTo(out)}}?:error("output")};status=t[10]}}catch(e:Exception){status=t[11]}finally{f?.delete();busy=false}}}
+ val saver=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){uri->val f=pending;pending=null;scope.launch{try{if(uri!=null&&f!=null){withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)?.use{out->f.inputStream().use{it.copyTo(out)}}?:error("output")};status=t[10]}else if(uri!=null){status=t[11]}}catch(e:Exception){status=t[11]}finally{f?.delete();busy=false}}}
  var mask by remember{mutableStateOf<Bitmap?>(null)}
  var restoring by remember{mutableStateOf(projectId!=null)}
  LaunchedEffect(projectId){try{if(projectId!=null){mask=withContext(Dispatchers.IO){creativeImage(File(creativeRoot(context),projectId),"isolated.png")};if(project?.optBoolean("custom")==true&&mask==null)status=t[11]}}catch(e:Exception){status=t[11]}finally{restoring=false}}
@@ -92,7 +92,7 @@ private val slotInstructions=mapOf("en" to "Print at 100%. Check the 50 mm squar
  val saveText=mapOf("en" to "Save project","ru" to "Сохранить проект","fi" to "Tallenna projekti","et" to "Salvesta projekt","sv" to "Spara projekt","de" to "Projekt speichern","fr" to "Enregistrer le projet","pl" to "Zapisz projekt","es" to "Guardar proyecto","it" to "Salva progetto","lv" to "Saglabāt projektu","lt" to "Išsaugoti projektą","nb" to "Lagre prosjekt","da" to "Gem projekt").let{it[lang]?:it.getValue("en")}
  var name by remember{mutableStateOf(project?.optString("name")?:figureName)}
  OutlinedTextField(name,{name=it},label={MakeitActionLabel("💾",saveText)},enabled=!busy)
- Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10]}catch(e:Exception){status=t[11]}finally{busy=false}}}){MakeitActionLabel("💾",saveText)}
+ Button(enabled=!busy,onClick={val j=org.json.JSONObject().put("name",name.ifBlank{figureName}).put("slotId",id).put("custom",mask!=null).put("width",width).put("height",height).put("thickness",thickness).put("tolerance",tolerance).put("a3",a3);busy=true;scope.launch{try{withContext(Dispatchers.IO){creativeSave(context,slotPreview(id,w,h,gap,false,custom),mask,j)};status=t[10];onCompleted()}catch(e:Exception){status=t[11]}finally{busy=false}}}){MakeitActionLabel("💾",saveText)}
  val pageCount=remember(id,w,h,gap,custom,a3){if(layout.count in 1..200)slotTiles(layout,slotOutline(id,w,h,gap,custom),gap).size+1 else layout.count+1}
  Text("PDF: $pageCount")
  Button(enabled=!busy&&layout.count in 1..200,onClick={busy=true;scope.launch{var temp:File?=null;try{val f=withContext(Dispatchers.IO){File.createTempFile("slots-",".pdf",context.cacheDir).also{temp=it;it.outputStream().use{out->exportSlots(id,layout,gap,out,custom,slotGuide(lang)+"\n\n"+slotJoinGuide(lang))}}};pending=f;showPdf=true;busy=false}catch(e:Exception){temp?.delete();busy=false;status=t[11]}}}){MakeitActionLabel("🖨️",t[9])}
@@ -117,7 +117,7 @@ private fun slotGuide(lang:String)=mapOf("en" to "Trace the same outline twice. 
 "nb" to "Tegn av omrisset to ganger. A: skjær bare det nedre stiplede sporet. B: bare det øvre. Ikke skjær begge i samme del.",
 "da" to "Tegn omridset af to gange. A: skær kun den nederste stiplede slids. B: kun den øverste. Skær ikke begge i samme del.").let{(it[lang]?:it.getValue("en"))+"\n\n"+(slotInstructions[lang]?:slotInstructions.getValue("en"))}
 
-private fun slotJoinGuide(lang:String)=mapOf(
+internal fun slotJoinGuide(lang:String)=mapOf(
 "en" to "Overlap 10 mm. Trim the left/top paper margin on dash-dot lines. Match the crosses (+) and follow the numbered map.",
 "ru" to "Нахлёст 10 мм. Обрежьте левое/верхнее поле по штрихпунктиру. Совместите крестики (+) по схеме листов.",
 "fi" to "Limitys 10 mm. Leikkaa vasen/yläreuna pistekatkoviivaa pitkin. Kohdista ristit (+) numerokartan mukaan.",
