@@ -6,7 +6,6 @@ import android.graphics.Paint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
@@ -196,7 +195,7 @@ private fun ZoomPaintingPreview(image:Bitmap){
   val density=androidx.compose.ui.platform.LocalDensity.current
   val w=with(density){maxWidth.toPx()};val h=with(density){maxHeight.toPx()}
   Image(image.asImageBitmap(),null,Modifier.fillMaxSize().pointerInput(image,w,h){
-   detectTransformGestures{_,pan,scale,_->val next=(zoom*scale).coerceIn(1f,6f);val limitX=w*(next-1)/2;val limitY=h*(next-1)/2;offset=Offset((offset.x+pan.x).coerceIn(-limitX,limitX),(offset.y+pan.y).coerceIn(-limitY,limitY));zoom=next}
+   detectPreviewTransform{pan,scale->val next=(zoom*scale).coerceIn(1f,6f);val limitX=w*(next-1)/2;val limitY=h*(next-1)/2;offset=Offset((offset.x+pan.x).coerceIn(-limitX,limitX),(offset.y+pan.y).coerceIn(-limitY,limitY));zoom=next}
   }.graphicsLayer{scaleX=zoom;scaleY=zoom;translationX=offset.x;translationY=offset.y})
  }
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
