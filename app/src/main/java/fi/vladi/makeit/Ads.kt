@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.*
@@ -12,15 +13,21 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.ump.*
 
 internal class MakeitAds(private val activity:Activity){
- // Do not access the consent SDK until an adult session has been selected.
+ // Do not access either advertising SDK until an explicit age-choice session.
  private val consent by lazy { UserMessagingPlatform.getConsentInformation(activity) }
  var ready by mutableStateOf(false)
  var privacyRequired by mutableStateOf(false)
  private var initialized=false
  private var initializing=false
  private var consentReadyGeneration=-1
- private var allowed=false
- private fun canUseNetwork()=allowed&&hasInternet(activity)&&!activity.isFinishing&&!activity.isDestroyed
+ private var mode=MakeitAdMode.NONE
+ private val restricted get()=mode==MakeitAdMode.FAMILY
+ private fun canUseNetwork()=mode!=MakeitAdMode.NONE&&hasInternet(activity)&&!activity.isFinishing&&!activity.isDestroyed
+ private fun hasExpectedTreatment():Boolean {
+  val config=MobileAds.getRequestConfiguration()
+  val expected=if(restricted)AgeRestrictedTreatment.CHILD else AgeRestrictedTreatment.UNSPECIFIED
+  return config.ageRestrictedTreatment==expected&&config.maxAdContentRating==RequestConfiguration.MAX_AD_CONTENT_RATING_G
+ }
  private val frequency=BalancedInterstitial(activity)
  private var interstitial:InterstitialAd?=null
  private var loading=false
@@ -28,7 +35,7 @@ internal class MakeitAds(private val activity:Activity){
  private var generation=0
  fun completedProject(){frequency.completed()}
  fun returnedToList(){
-  if(!canUseNetwork()||!frequency.transition()||!ready||!consent.canRequestAds()||showing)return
+  if(mode!=MakeitAdMode.ADULT||!canUseNetwork()||!frequency.transition()||!ready||!consent.canRequestAds()||!hasExpectedTreatment()||showing)return
   if(activity.isFinishing||activity.isDestroyed||!activity.hasWindowFocus())return
   val ad=interstitial?:run{preload();return}
   interstitial=null
@@ -42,7 +49,7 @@ internal class MakeitAds(private val activity:Activity){
  }
  private fun preload(){
   val id=BuildConfig.INTERSTITIAL_ID
-  if(!canUseNetwork()||id.isBlank()||!ready||!consent.canRequestAds()||loading||interstitial!=null)return
+  if(mode!=MakeitAdMode.ADULT||!canUseNetwork()||id.isBlank()||!ready||!consent.canRequestAds()||!hasExpectedTreatment()||loading||interstitial!=null)return
   loading=true
   val token=generation
   if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA","interstitial-request")
@@ -51,28 +58,41 @@ internal class MakeitAds(private val activity:Activity){
    override fun onAdFailedToLoad(error:LoadAdError){if(token==generation)loading=false}
   })
  }
- fun enable(value:Boolean){
-  if(!value){
-   if(allowed){allowed=false;generation++;ready=false;privacyRequired=false;loading=false;interstitial=null;frequency.clearActions()}
+ fun enable(value:MakeitAdMode){
+  if(value==MakeitAdMode.NONE){
+   if(mode!=MakeitAdMode.NONE){mode=MakeitAdMode.NONE;generation++;ready=false;privacyRequired=false;loading=false;interstitial=null;frequency.clearActions()}
    return
   }
-  if(allowed||!hasInternet(activity))return
-  allowed=true
+  if(mode!=MakeitAdMode.NONE||!hasInternet(activity))return
+  mode=value
   val token=++generation
-  if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA","adult-consent-start")
-  // All MakeIt ads are family-appropriate, even in adult sessions.
-  MobileAds.setRequestConfiguration(MobileAds.getRequestConfiguration().toBuilder()
+  // Configure child treatment for all minors and unknown age BEFORE initialization
+  // or ad requests. Adults still have the same maximum content rating.
+  MobileAds.setRequestConfiguration(RequestConfiguration.Builder()
+   .setAgeRestrictedTreatment(if(restricted)AgeRestrictedTreatment.CHILD else AgeRestrictedTreatment.UNSPECIFIED)
    .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G).build())
-  if(!canUseNetwork())return
-  consent.requestConsentInfoUpdate(activity,ConsentRequestParameters.Builder().build(),{
+  if(!canUseNetwork()||!hasExpectedTreatment())return
+  if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA",if(restricted)"family-config-child" else "adult-config")
+  val parameters=ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(restricted).build()
+  if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA",if(restricted)"family-consent-start" else "adult-consent-start")
+  consent.requestConsentInfoUpdate(activity,parameters,{
    if(token==generation&&canUseNetwork()){
-    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity){if(token==generation)refresh()}
+    if(restricted) {
+     if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA",if(consent.canRequestAds())"family-consent-ready" else "family-consent-not-ready")
+     refresh()
+    }
+    else UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity){if(token==generation)refresh()}
    }
-  },{if(token==generation)refresh()})
+  },{
+   if(token==generation) {
+    if(restricted){if(BuildConfig.DEBUG)android.util.Log.i("MakeItAdsQA","family-consent-error")}
+    else refresh()
+   }
+  }) // No cached adult-consent fallback for family sessions.
  }
  private fun refresh(){
-  if(!canUseNetwork())return
-  privacyRequired=consent.privacyOptionsRequirementStatus==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+  if(!canUseNetwork()||!hasExpectedTreatment())return
+  privacyRequired=!restricted&&consent.privacyOptionsRequirementStatus==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
   ready=false
   if(consent.canRequestAds()){
    consentReadyGeneration=generation
@@ -81,12 +101,12 @@ internal class MakeitAds(private val activity:Activity){
    initializing=true
    MobileAds.initialize(activity){activity.runOnUiThread{
     initialized=true;initializing=false
-    if(consentReadyGeneration==generation&&canUseNetwork()&&consent.canRequestAds()){ready=true;preload()}
+    if(consentReadyGeneration==generation&&canUseNetwork()&&consent.canRequestAds()&&hasExpectedTreatment()){ready=true;preload()}
    }}
   }
  }
  fun privacy(){
-  if(!canUseNetwork()||!privacyRequired)return
+  if(restricted||!canUseNetwork()||!privacyRequired)return
   ready=false;generation++;loading=false;interstitial=null;frequency.clearActions()
   val token=generation
   UserMessagingPlatform.showPrivacyOptionsForm(activity){if(token==generation)refresh()}
@@ -94,14 +114,18 @@ internal class MakeitAds(private val activity:Activity){
 }
 private const val LIVE_BANNER="ca-app-pub-5274592019802045/8437252898"
 private const val TEST_BANNER="ca-app-pub-3940256099942544/9214589741"
-@Composable internal fun MakeitBanner(){
+@Composable internal fun MakeitBanner(family:Boolean){
  val context=LocalContext.current
- BoxWithConstraints(Modifier.fillMaxWidth()){
+ val config=MobileAds.getRequestConfiguration()
+ val expected=if(family)AgeRestrictedTreatment.CHILD else AgeRestrictedTreatment.UNSPECIFIED
+ if(config.ageRestrictedTreatment!=expected||config.maxAdContentRating!=RequestConfiguration.MAX_AD_CONTENT_RATING_G)return
+ // Separate family ads from app navigation and never place them in the editor.
+ BoxWithConstraints(Modifier.fillMaxWidth().then(if(family)Modifier.padding(vertical=12.dp) else Modifier)){
   val width=maxWidth.value.toInt().coerceAtLeast(1)
-  val view=remember(width){AdView(context).apply{
+  val view=remember(width,family){AdView(context).apply{
    adUnitId=if(BuildConfig.DEBUG)TEST_BANNER else LIVE_BANNER
    setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context,width))
-   if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA","banner-request")
+   if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA",if(family)"family-banner-request" else "banner-request")
    loadAd(AdRequest.Builder().build())
   }}
   DisposableEffect(view){onDispose{view.destroy()}}

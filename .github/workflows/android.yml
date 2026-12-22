@@ -113,7 +113,7 @@ jobs:
           mkdir -p dist
           # Google Play consumes a signed AAB; verify it first, independently of APK tooling.
           : "${MAKEIT_ADMOB_INTERSTITIAL_ID:?Missing production MakeIt interstitial ID}"
-          aab=dist/MakeIt-0.1.4-5-play-upload.aab
+          aab=dist/MakeIt-0.1.5-6-play-upload.aab
           echo "Signing Play bundle"
           jarsigner -J-Duser.language=en -J-Duser.country=US -keystore "$signing_dir/makeit.keystore" -storepass:env MAKEIT_KEYSTORE_PASSWORD -keypass:env MAKEIT_KEY_PASSWORD -digestalg SHA-256 -signedjar "$aab" app/build/outputs/bundle/release/app-release.aab "$MAKEIT_KEY_ALIAS"
           jarsigner -J-Duser.language=en -J-Duser.country=US -verify "$aab" > "$signing_dir/aab-verify.txt"
@@ -124,14 +124,14 @@ jobs:
           if [[ "$aab_signer" != "$expected" ]]; then echo "::error::AAB certificate mismatch: $aab_signer"; exit 1; fi
           python3 scripts/check_native_alignment.py "$aab"
           echo "AAB signature matches the configured permanent MakeIt key."
-          (cd dist && sha256sum MakeIt-0.1.4-5-play-upload.aab > AAB-SHA256SUMS.txt)
+          (cd dist && sha256sum MakeIt-0.1.5-6-play-upload.aab > AAB-SHA256SUMS.txt)
           printf "%s\n" "$aab_signer" > dist/AAB-SIGNER-SHA256.txt
           echo "aab_verified=true" >> "$GITHUB_OUTPUT"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           apksigner="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -1)"
           tools="$(dirname "$apksigner")"
           apk=app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
-          output=dist/MakeIt-0.1.4-arm64-debug.apk
+          output=dist/MakeIt-0.1.5-arm64-debug.apk
           echo "Signing test APK"
           "$apksigner" sign --ks "$signing_dir/makeit.keystore" --ks-key-alias "$MAKEIT_KEY_ALIAS" --ks-pass env:MAKEIT_KEYSTORE_PASSWORD --key-pass env:MAKEIT_KEY_PASSWORD --out "$output" "$apk"
           echo "Verifying test APK signature"
@@ -150,7 +150,7 @@ jobs:
         with:
           name: makeit-play-aab
           path: |
-            dist/MakeIt-0.1.4-5-play-upload.aab
+            dist/MakeIt-0.1.5-6-play-upload.aab
             dist/AAB-SHA256SUMS.txt
             dist/AAB-SIGNER-SHA256.txt
           if-no-files-found: error
@@ -158,7 +158,7 @@ jobs:
         if: needs.signing.outputs.ready != 'true'
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk dist/MakeIt-0.1.4-temporary-debug-arm64.apk
+          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk dist/MakeIt-0.1.5-temporary-debug-arm64.apk
           echo "::warning::Temporary debug signature: do not uninstall a previous app to install this APK."
       - name: Verify artifacts and checksums
         run: |

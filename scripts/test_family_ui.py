@@ -43,12 +43,34 @@ def choose(option):
     tap_text("Start")
     tap_text(option)
 
+def assert_family_mode(choice):
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        observed = logs()
+        if "family-config-child" in observed and "family-consent-start" in observed:
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError(f"{choice}: missing family advertising configuration")
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        observed = logs()
+        if ("family-banner-request" in observed or "family-consent-not-ready" in observed
+                or "family-consent-error" in observed):
+            break
+        time.sleep(1)
+    observed = logs()
+    if "family-consent-ready" in observed:
+        assert "family-banner-request" in observed, f"{choice}: consent ready but banner not requested"
+    assert "adult-consent-start" not in observed and "adult-config" not in observed, f"{choice}: adult configuration detected"
+    assert "interstitial-request" not in observed, f"{choice}: interstitial request detected"
+    # Network/ad inventory may not return a banner. Only report an observed request, not an impression.
+    print(f"{choice}: child age treatment configured, adult and interstitial paths absent; banner requested={('family-banner-request' in observed)}", flush=True)
+
 for choice in ("12 or younger", "13–17", "Prefer not to answer"):
     choose(choice)
     tap_text("Home")
-    time.sleep(5)
-    assert "MakeItAdsQA" not in logs(), f"{choice}: unexpected app advertising calls"
-    print(f"{choice}: home accessible, no app advertising entry points", flush=True)
+    assert_family_mode(choice)
 
 # Changing the age group closes the old SDK process, then a fresh launch re-prompts.
 tap_text("Settings")
@@ -60,10 +82,11 @@ for _ in range(10):
     time.sleep(1)
 else:
     raise AssertionError("Age reset did not close the old app process")
+adb("logcat","-c")
 start()
 tap_text("12 or younger")
 tap_text("Home")
-assert "MakeItAdsQA" not in logs()
+assert_family_mode("after age reset")
 print("Age reset: fresh process and new age screen", flush=True)
 
 

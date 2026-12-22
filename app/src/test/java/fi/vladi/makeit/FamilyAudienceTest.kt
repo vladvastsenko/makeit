@@ -3,10 +3,13 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class FamilyAudienceTest {
- @Test fun onlyExplicitAdultCanRequestAds() {
-  assertTrue(permitsMakeitAds("adult"))
-  for(value in listOf("", "child", "teen", "unknown", "invalid", "ADULT")) {
-   assertFalse("Unexpected ads for $value", permitsMakeitAds(value))
+ @Test fun adsRequireAnExplicitAgeChoiceAndOnlyAdultsReceiveAdultMode() {
+  assertEquals(MakeitAdMode.ADULT,makeitAdMode("adult"))
+  for(value in listOf("child", "teen", "unknown")) {
+   assertEquals("Family treatment required for $value", MakeitAdMode.FAMILY,makeitAdMode(value))
+  }
+  for(value in listOf("", "invalid", "ADULT")) {
+   assertEquals("Unexpected ads for $value", MakeitAdMode.NONE,makeitAdMode(value))
   }
  }
  @Test fun ageChoiceCannotChangeDuringAnAdvertisingProcess() {
@@ -15,7 +18,8 @@ class FamilyAudienceTest {
   assertEquals("adult",adult.select("child"))
   val child=AudienceSession()
   assertEquals("child",child.select("child"))
-  assertFalse(permitsMakeitAds(child.select("adult")))
+  assertEquals(MakeitAdMode.FAMILY,makeitAdMode(child.select("adult")))
+  assertEquals(MakeitAdMode.FAMILY,makeitAdMode(AudienceSession().select("invalid")))
   assertEquals("unknown",AudienceSession().select("invalid"))
   assertEquals("",AudienceSession().current)
  }

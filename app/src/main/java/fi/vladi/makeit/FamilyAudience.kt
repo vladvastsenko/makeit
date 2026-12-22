@@ -8,8 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-// Fail closed for minors, unknown values and missing selections. No ad SDK requests.
-internal fun permitsMakeitAds(audience:String):Boolean = audience == "adult"
+// No SDK calls before a choice. Known minors and unknown age receive
+// the most protective family treatment, and only explicitly adult sessions can show interstitials.
+internal enum class MakeitAdMode { NONE, FAMILY, ADULT }
+internal fun makeitAdMode(audience:String):MakeitAdMode = when(audience) {
+ "adult" -> MakeitAdMode.ADULT
+ "child", "teen", "unknown" -> MakeitAdMode.FAMILY
+ else -> MakeitAdMode.NONE
+}
 
 // A process may initialize the advertising SDK only under one immutable age group.
 // This also prevents activity recreation from reopening a child gate in an adult SDK process.

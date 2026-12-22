@@ -86,9 +86,10 @@ class MainActivity : ComponentActivity() {
    val access=makeitAccess(guest,welcomeDone,online,admitted)
    // Re-check age each cold launch; no birth date or age is persisted or sent.
    var audience by remember { mutableStateOf(processAudience.current) }
-   val adultAds = access.allowAds && permitsMakeitAds(audience)
+   val adMode=if(access.allowAds)makeitAdMode(audience) else MakeitAdMode.NONE
+   val adultAds=adMode==MakeitAdMode.ADULT
    LaunchedEffect(guest,welcomeDone,online){if(guest&&welcomeDone&&online)admitted=true}
-   DisposableEffect(ads,adultAds){ads.enable(adultAds);onDispose{ads.enable(false)}}
+   DisposableEffect(ads,adMode){ads.enable(adMode);onDispose{ads.enable(MakeitAdMode.NONE)}}
    var previousAdPage by remember { mutableIntStateOf(page) }
    LaunchedEffect(page,guest) {
     val previous=previousAdPage
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
    val labels = translations[lang] ?: translations.getValue("en")
    MaterialTheme(colorScheme = lightColorScheme(primary=Color(0xFF243D35), secondary=Color(0xFFB45D30), background=Color(0xFFF7F3EB), surface=Color(0xFFFFFCF6), surfaceVariant=Color(0xFFE5EAE1), tertiary=Color(0xFFB45D30))) {
     if(guest && welcomeDone && audience.isEmpty()) FamilyAudienceDialog(lang) { audience = processAudience.select(it) }
-    Scaffold(bottomBar = { if(access.allowAds) Column { if(adultAds && ads.ready && page in listOf(0,1,3)) MakeitBanner(); NavigationBar(containerColor=Color(0xFFFFFCF6)) { labels.take(5).forEachIndexed { i, s -> NavigationBarItem(selected=page==i,onClick={selectedIdea=null;selectedProject=null;creativeId=null;slotId=-1;createMode=-1;page=i},icon={Text(listOf("🏠","💡","➕","📁","⚙️")[i],fontSize=26.sp)},label={Text(s,fontSize=10.sp)}) } } } }) { pad ->
+    Scaffold(bottomBar = { if(access.allowAds) Column { if(adMode!=MakeitAdMode.NONE && ads.ready && page in listOf(0,1,3)) MakeitBanner(family=adMode==MakeitAdMode.FAMILY); NavigationBar(containerColor=Color(0xFFFFFCF6)) { labels.take(5).forEachIndexed { i, s -> NavigationBarItem(selected=page==i,onClick={selectedIdea=null;selectedProject=null;creativeId=null;slotId=-1;createMode=-1;page=i},icon={Text(listOf("🏠","💡","➕","📁","⚙️")[i],fontSize=26.sp)},label={Text(s,fontSize=10.sp)}) } } } }) { pad ->
      if(!guest){
       Box(Modifier.fillMaxSize().padding(pad)){
        Image(painterResource(R.drawable.welcome_background),contentDescription=null,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
@@ -153,7 +154,7 @@ class MainActivity : ComponentActivity() {
          title={Text(familyLabels.getValue(lang)[0])},
          text={Text(familyLabels.getValue(lang)[7])},
          confirmButton={TextButton(onClick={
-          ads.enable(false)
+          ads.enable(MakeitAdMode.NONE)
           this@MainActivity.finishAndRemoveTask()
           android.os.Process.killProcess(android.os.Process.myPid())
          }){Text("OK")}},
