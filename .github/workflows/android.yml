@@ -136,7 +136,7 @@ jobs:
           "$apksigner" sign --ks "$signing_dir/makeit.keystore" --ks-key-alias "$MAKEIT_KEY_ALIAS" --ks-pass env:MAKEIT_KEYSTORE_PASSWORD --key-pass env:MAKEIT_KEY_PASSWORD --out "$output" "$apk"
           echo "Verifying test APK signature"
           "$apksigner" verify --verbose --print-certs "$output" | tee "$signing_dir/verification.txt"
-          actual="$(awk 'tolower($0) ~ /signer #[0-9]+ certificate sha-256 digest:/ {sub(/^[^:]*:[[:space:]]*/, ""); gsub(/[^a-fA-F0-9]/,""); print tolower($0)}' "$signing_dir/verification.txt" | sort -u)"
+          actual="$(awk '{line=tolower($0); if(line ~ /signer( #[0-9]+|:).*certificate sha-256 digest:/) {sub(/^.*certificate sha-256 digest:[[:space:]]*/, "", line); gsub(/[^a-f0-9]/,"",line); print line}}' "$signing_dir/verification.txt" | sort -u)"
           if [[ "$actual" != "$expected" ]]; then echo "::error::APK certificate mismatch: $actual"; exit 1; fi
           echo "Verifying signed APK ZIP alignment"
           if ! "$tools/zipalign" -c -P 16 4 "$output"; then
