@@ -75,6 +75,8 @@ jobs:
         env:
           MAKEIT_ADMOB_INTERSTITIAL_ID: ${{ vars.MAKEIT_ADMOB_INTERSTITIAL_ID }}
         run: gradle :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease --stacktrace
+      - name: Audit merged release and debug privacy permissions
+        run: python3 scripts/check_family_manifest.py
       - name: Verify native 16 KiB compatibility
         run: |
           python3 scripts/check_native_alignment.py app/build/outputs/apk/debug/app-arm64-v8a-debug.apk app/build/outputs/bundle/release/app-release.aab

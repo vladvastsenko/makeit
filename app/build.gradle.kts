@@ -16,7 +16,7 @@ android {
   debug { buildConfigField("String", "INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"") }
   release { buildConfigField("String", "INTERSTITIAL_ID", "\"$interstitialId\"") }
  }
- splits { abi { isEnable = true; reset(); include("arm64-v8a"); isUniversalApk = false } }
+ splits { abi { isEnable = true; reset(); include("arm64-v8a"); if(providers.gradleProperty("makeitQaX86").orNull=="true") include("x86_64"); isUniversalApk = false } }
 }
 dependencies {
  testImplementation("junit:junit:4.13.2")

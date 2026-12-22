@@ -45,6 +45,7 @@ internal class MakeitAds(private val activity:Activity){
   if(!canUseNetwork()||id.isBlank()||!ready||!consent.canRequestAds()||loading||interstitial!=null)return
   loading=true
   val token=generation
+  if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA","interstitial-request")
   InterstitialAd.load(activity,id,AdRequest.Builder().build(),object:InterstitialAdLoadCallback(){
    override fun onAdLoaded(ad:InterstitialAd){if(token==generation){loading=false;if(ready&&canUseNetwork())interstitial=ad}}
    override fun onAdFailedToLoad(error:LoadAdError){if(token==generation)loading=false}
@@ -58,6 +59,7 @@ internal class MakeitAds(private val activity:Activity){
   if(allowed||!hasInternet(activity))return
   allowed=true
   val token=++generation
+  if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA","adult-consent-start")
   // All MakeIt ads are family-appropriate, even in adult sessions.
   MobileAds.setRequestConfiguration(MobileAds.getRequestConfiguration().toBuilder()
    .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G).build())
@@ -99,6 +101,7 @@ private const val TEST_BANNER="ca-app-pub-3940256099942544/9214589741"
   val view=remember(width){AdView(context).apply{
    adUnitId=if(BuildConfig.DEBUG)TEST_BANNER else LIVE_BANNER
    setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context,width))
+   if(BuildConfig.DEBUG) android.util.Log.i("MakeItAdsQA","banner-request")
    loadAd(AdRequest.Builder().build())
   }}
   DisposableEffect(view){onDispose{view.destroy()}}

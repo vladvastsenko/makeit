@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
    var admitted by remember { mutableStateOf(false) }
    val access=makeitAccess(guest,welcomeDone,online,admitted)
    // Re-check age each cold launch; no birth date or age is persisted or sent.
-   var audience by remember { mutableStateOf("") }
+   var audience by remember { mutableStateOf(processAudience.current) }
    val adultAds = access.allowAds && permitsMakeitAds(audience)
    LaunchedEffect(guest,welcomeDone,online){if(guest&&welcomeDone&&online)admitted=true}
    DisposableEffect(ads,adultAds){ads.enable(adultAds);onDispose{ads.enable(false)}}
@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
    }
    val labels = translations[lang] ?: translations.getValue("en")
    MaterialTheme(colorScheme = lightColorScheme(primary=Color(0xFF243D35), secondary=Color(0xFFB45D30), background=Color(0xFFF7F3EB), surface=Color(0xFFFFFCF6), surfaceVariant=Color(0xFFE5EAE1), tertiary=Color(0xFFB45D30))) {
-    if(guest && welcomeDone && audience.isEmpty()) FamilyAudienceDialog(lang) { audience = it }
+    if(guest && welcomeDone && audience.isEmpty()) FamilyAudienceDialog(lang) { audience = processAudience.select(it) }
     Scaffold(bottomBar = { if(access.allowAds) Column { if(adultAds && ads.ready && page in listOf(0,1,3)) MakeitBanner(); NavigationBar(containerColor=Color(0xFFFFFCF6)) { labels.take(5).forEachIndexed { i, s -> NavigationBarItem(selected=page==i,onClick={selectedIdea=null;selectedProject=null;creativeId=null;slotId=-1;createMode=-1;page=i},icon={Text(listOf("🏠","💡","➕","📁","⚙️")[i],fontSize=26.sp)},label={Text(s,fontSize=10.sp)}) } } } }) { pad ->
      if(!guest){
       Box(Modifier.fillMaxSize().padding(pad)){
@@ -149,7 +149,19 @@ class MainActivity : ComponentActivity() {
         if(adultAds && ads.privacyRequired) OutlinedButton(onClick={ads.privacy()},modifier=Modifier.fillMaxWidth()){Text(privacyLabels.getValue(lang))}
         val policyUri = androidx.compose.ui.platform.LocalUriHandler.current
         OutlinedButton(onClick={runCatching{policyUri.openUri("https://vladi.fi/makeit/privacy/")}},modifier=Modifier.fillMaxWidth()){Text(familyLabels.getValue(lang)[5])}
-        OutlinedButton(onClick={audience="";ads.enable(false)},modifier=Modifier.fillMaxWidth()){Text(familyLabels.getValue(lang)[0])}
+        var restartForAge by remember{mutableStateOf(false)}
+        OutlinedButton(onClick={restartForAge=true},modifier=Modifier.fillMaxWidth()){Text(familyLabels.getValue(lang)[0])}
+        if(restartForAge) AlertDialog(
+         onDismissRequest={restartForAge=false},
+         title={Text(familyLabels.getValue(lang)[0])},
+         text={Text(familyLabels.getValue(lang)[7])},
+         confirmButton={TextButton(onClick={
+          ads.enable(false)
+          this@MainActivity.finishAndRemoveTask()
+          android.os.Process.killProcess(android.os.Process.myPid())
+         }){Text("OK")}},
+         dismissButton={TextButton(onClick={restartForAge=false}){Text((projectLabels[lang]?:projectLabels.getValue("en"))[6])}}
+        )
         val guide=manualLabels.getValue(lang)
         var showManual by remember{mutableStateOf(false)}
         Button(onClick={showManual=true},modifier=Modifier.fillMaxWidth()){MakeitActionLabel("📖",guide[0])}
