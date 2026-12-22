@@ -1,69 +1,64 @@
 [
   {
-    "category": "girls",
+    "category": "characters",
     "images": [
       {
-        "id": "girls_1",
+        "id": "characters_1",
         "galleryNumber": 3,
         "file": "file_000000000f588210b7873dc923409862.png"
       },
       {
-        "id": "girls_2",
+        "id": "characters_2",
         "galleryNumber": 7,
         "file": "file_000000004e5c81f4b47a39723e379378.png"
       },
       {
-        "id": "girls_3",
+        "id": "characters_3",
         "galleryNumber": 9,
         "file": "file_000000005c3c81f480c1c920ebc26725.png"
       },
       {
-        "id": "girls_4",
+        "id": "characters_4",
         "galleryNumber": 15,
         "file": "file_00000000b91881f4a7e9c8be6388b6c6.png"
       },
       {
-        "id": "girls_5",
+        "id": "characters_5",
         "galleryNumber": 18,
         "file": "file_00000000c1048210acd5f82708edd82c.png"
       },
       {
-        "id": "girls_6",
+        "id": "characters_6",
         "galleryNumber": 21,
         "file": "file_00000000d97481f49dc32c8884c58d6e.png"
-      }
-    ]
-  },
-  {
-    "category": "boys",
-    "images": [
+      },
       {
-        "id": "boys_1",
+        "id": "characters_7",
         "galleryNumber": 4,
         "file": "file_0000000011dc8210a0283dd1af2d6c9a.png"
       },
       {
-        "id": "boys_2",
+        "id": "characters_8",
         "galleryNumber": 5,
         "file": "file_0000000017e48210a8d4c894cc5507d6.png"
       },
       {
-        "id": "boys_3",
+        "id": "characters_9",
         "galleryNumber": 8,
         "file": "file_0000000057408210bda7bbd50c350685.png"
       },
       {
-        "id": "boys_4",
+        "id": "characters_10",
         "galleryNumber": 11,
         "file": "file_0000000084fc81f4b26e86f4ecef5e3d.png"
       },
       {
-        "id": "boys_5",
+        "id": "characters_11",
         "galleryNumber": 13,
         "file": "file_000000008d38821097212ecdd6766453.png"
       },
       {
-        "id": "boys_6",
+        "id": "characters_12",
         "galleryNumber": 16,
         "file": "file_00000000c06481f4b5257ed8695be41f.png"
       }

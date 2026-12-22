@@ -7,6 +7,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val modes=mapOf(
+"nl" to "Snijsjabloon|Schilderen op nummer|Afdrukken op ware grootte",
+"pt" to "Molde de corte|Pintura por números|Impressão em tamanho real",
+"cs" to "Šablona pro vyřezávání|Malování podle čísel|Tisk ve skutečné velikosti",
+"sk" to "Šablóna na vyrezávanie|Maľovanie podľa čísel|Tlač v skutočnej veľkosti",
+"hu" to "Kivágósablon|Festés számok szerint|Életnagyságú nyomtatás",
+"ro" to "Șablon de decupare|Pictură pe numere|Imprimare la dimensiune reală",
+"bg" to "Шаблон за изрязване|Рисуване по номера|Печат в реален размер",
+"hr" to "Predložak za rezanje|Slikanje po brojevima|Ispis u stvarnoj veličini",
+"sl" to "Predloga za izrezovanje|Slikanje po številkah|Tisk v dejanski velikosti",
+"el" to "Πρότυπο κοπής|Ζωγραφική με αριθμούς|Εκτύπωση σε φυσικό μέγεθος",
+"uk" to "Шаблон для вирізання|Розфарбовування за номерами|Друк у натуральну величину",
 "en" to "Cutting template|Paint by numbers|Full-size printing",
 "fi" to "Leikkausmalli|Maalaus numeroiden mukaan|Täysikokoinen tulostus",
 "et" to "Lõikemall|Numbrite järgi värvimine|Täissuuruses printimine",
@@ -25,7 +36,7 @@ private val modes=mapOf(
 internal fun CreateModeMenu(lang:String,comingSoon:String,slotTitle:String?=null,onSelect:(Int)->Unit){
  val titles=(modes[lang]?:modes.getValue("en")).split('|')+listOfNotNull(slotTitle)
  titles.forEachIndexed { i,title ->
-  Card(onClick={onSelect(i)},modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=listOf(androidx.compose.ui.graphics.Color(0xFFFFD9B8),androidx.compose.ui.graphics.Color(0xFFD8E7DC),androidx.compose.ui.graphics.Color(0xFFDCE4F4),androidx.compose.ui.graphics.Color(0xFFF6DDBD))[i]),shape=androidx.compose.foundation.shape.RoundedCornerShape(24.dp)){
+  Card(onClick={onSelect(i)},modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=listOf(androidx.compose.ui.graphics.Color(0xFFFFD9B8),androidx.compose.ui.graphics.Color(0xFFD8E7DC),androidx.compose.ui.graphics.Color(0xFFF6DDBD),androidx.compose.ui.graphics.Color(0xFFDCE4F4))[i]),shape=androidx.compose.foundation.shape.RoundedCornerShape(24.dp)){
    Row(Modifier.fillMaxWidth().heightIn(min=100.dp).padding(20.dp),horizontalArrangement=Arrangement.spacedBy(20.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
     if(i==3) androidx.compose.foundation.Canvas(Modifier.size(56.dp)){
  val w=size.width;val h=size.height;val p=androidx.compose.ui.graphics.Path().apply{moveTo(w*.5f,h*.05f);lineTo(w*.95f,h*.28f);lineTo(w*.95f,h*.75f);lineTo(w*.5f,h*.98f);lineTo(w*.05f,h*.75f);lineTo(w*.05f,h*.28f);close();moveTo(w*.05f,h*.28f);lineTo(w*.5f,h*.52f);lineTo(w*.95f,h*.28f);moveTo(w*.5f,h*.52f);lineTo(w*.5f,h*.98f)}

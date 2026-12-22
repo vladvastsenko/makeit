@@ -8,7 +8,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -30,8 +34,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 
+// Leave single-finger drags to the surrounding verticalScroll.
+// Only a gesture with two stable contacts manipulates the preview.
+internal suspend fun PointerInputScope.detectPreviewTransform(onTransform:(Offset,Float)->Unit) {
+ awaitEachGesture {
+  awaitFirstDown(requireUnconsumed=false)
+  do {
+   val event=awaitPointerEvent()
+   if(event.changes.any { it.isConsumed }) break
+   if(event.changes.count { it.pressed && it.previousPressed } >= 2) {
+    val pan=event.calculatePan()
+    val scale=event.calculateZoom()
+    if(pan!=Offset.Zero || scale!=1f) {
+     onTransform(pan,scale)
+     event.changes.filter { it.position!=it.previousPosition }.forEach { it.consume() }
+    }
+   }
+  } while(event.changes.any { it.pressed })
+ }
+}
+
 @Composable
-fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:String?=null, onOpenProject:(String)->Unit={}, selectedIdea:Int?=null) {
+fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:String?=null, onOpenProject:(String)->Unit={}, selectedIdea:Int?=null, onCompleted:()->Unit={}) {
  val t = editorLabels[lang] ?: editorLabels.getValue("en")
  val context = LocalContext.current
  var uri by remember { mutableStateOf<Uri?>(null) }
@@ -170,6 +194,8 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  val h=height.replace(',','.').toDoubleOrNull()
  val layout=if(w!=null&&h!=null&&w in 0.1..1000.0&&h in 0.1..1000.0) SheetLayout(w*10,h*10,a3) else null
  var pendingPdf by remember { mutableStateOf<java.io.File?>(null) }
+ var pdfPreview by remember { mutableStateOf(false) }
+ var suggestedPdfName by remember { mutableStateOf("makeit.pdf") }
  val saver=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dest ->
   val temp=pendingPdf
   pendingPdf=null
@@ -210,14 +236,23 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
       val canvas=android.graphics.Canvas(edited)
       val pen=android.graphics.Paint().apply{strokeWidth=3f;strokeCap=android.graphics.Paint.Cap.ROUND}
       for((a,b,e) in exportStrokes){pen.color=if(e)android.graphics.Color.WHITE else android.graphics.Color.BLACK;canvas.drawLine(a.x*edited.width,a.y*edited.height,b.x*edited.width,b.y*edited.height,pen)}
-      file.outputStream().use{exportPattern(edited,plan,it,skip,line)}
+      try{file.outputStream().use{exportPattern(edited,plan,it,skip,line,slotJoinGuide(lang))}}finally{edited.recycle()}
       android.os.ParcelFileDescriptor.open(file,android.os.ParcelFileDescriptor.MODE_READ_ONLY).use{fd->android.graphics.pdf.PdfRenderer(fd).use{check(it.pageCount>0)}}
       file
      }catch(e:Exception){file.delete();throw e}
     }
-    temp=prepared;pendingPdf=prepared;saver.launch(name)
+    temp=prepared;pendingPdf=prepared;suggestedPdfName=name;pdfPreview=true;busy=false
    }catch(e:Exception){temp?.delete();pendingPdf=null;busy=false;status=extra[3]+" ("+e.javaClass.simpleName+")"}
   }
+ }
+ if(pdfPreview)pendingPdf?.let { pdf ->
+  SlotPdfPreview(pdf,lang,onCancel={
+   pdfPreview=false;pendingPdf=null;pdf.delete()
+  },onSave={
+   pdfPreview=false;busy=true
+   try{saver.launch(suggestedPdfName)}
+   catch(e:Exception){pendingPdf=null;pdf.delete();busy=false;status=extra[3]+" ("+e.javaClass.simpleName+")"}
+  })
  }
  var pendingReplace by remember { mutableStateOf<(() -> Unit)?>(null) }
  fun replaceDraft(action:()->Unit){if(bitmap!=null)pendingReplace=action else action()}
@@ -251,7 +286,7 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  try{check(b.compress(Bitmap.CompressFormat.PNG,100,out));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
  writeProject(java.io.File(dir,id+".json"),json)
  }
- projectId=id;refresh++;status=more[6];busy=false;after()
+ projectId=id;refresh++;status=more[6];busy=false;onCompleted();after()
  }catch(e:Exception){status=extra[3]}finally{busy=false}
  }
  }
@@ -335,8 +370,10 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  if(processing)LinearProgressIndicator(Modifier.fillMaxWidth())
  if(emptyContour)Text(seg[4],color=MaterialTheme.colorScheme.error)
  }
+ Row { Checkbox(editing,{editing=it});Text(options[4],Modifier.padding(top=12.dp)) }
+ if(editing){ Row { Checkbox(erase,{erase=it});Text(options[5],Modifier.padding(top=12.dp)) };OutlinedButton(onClick={strokes.clear();groups.clear();redo.clear()}){MakeitActionLabel("🧹",options[6])} }
  preview?.let { b ->
- Box(Modifier.fillMaxWidth().aspectRatio(b.width.toFloat()/b.height).clipToBounds().pointerInput(editing){if(!editing)detectTransformGestures { _,delta,scale,_ -> zoom=(zoom*scale).coerceIn(1f,6f);pan=if(zoom==1f)Offset.Zero else pan+delta }}) {
+ Box(Modifier.fillMaxWidth().aspectRatio(b.width.toFloat()/b.height).clipToBounds().pointerInput(editing){if(!editing)detectPreviewTransform { delta,scale -> zoom=(zoom*scale).coerceIn(1f,6f);pan=if(zoom==1f)Offset.Zero else pan+delta }}) {
  Box(Modifier.matchParentSize().graphicsLayer { scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y }) {
  Image(b.asImageBitmap(),contentDescription=t[1],modifier=Modifier.matchParentSize().background(Color.White),contentScale=ContentScale.FillBounds)
  Canvas(Modifier.matchParentSize().pointerInput(editing,erase,b){if(editing)detectDragGestures(onDragStart={gestureStart=strokes.size},onDragEnd={if(strokes.size>gestureStart)groups.add(strokes.size-gestureStart)},onDragCancel={if(strokes.size>gestureStart)groups.add(strokes.size-gestureStart)}) { change,drag ->
@@ -378,8 +415,6 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  groups.add(96);redo.clear();holeMode=0
  }){Text(more[4])}
  }
- Row { Checkbox(editing,{editing=it});Text(options[4],Modifier.padding(top=12.dp)) }
- if(editing){ Row { Checkbox(erase,{erase=it});Text(options[5],Modifier.padding(top=12.dp)) };OutlinedButton(onClick={strokes.clear();groups.clear();redo.clear()}){MakeitActionLabel("🧹",options[6])} }
  if(!readyTemplate){ Row { Checkbox(exterior,{exterior=it;outline=true});Text(options[0],Modifier.padding(top=12.dp)) } }
  Row { Checkbox(skipBlank,{skipBlank=it});Text(options[1],Modifier.padding(top=12.dp)) }
  Text(options[2]+" · "+String.format(java.util.Locale.ROOT,"%.1f",thickness)+" mm")
@@ -417,6 +452,17 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
 
 }
 private val editorLabels=mapOf(
+"nl" to listOf("Sjablooneditor","Afbeelding kiezen","Breedte","Hoogte","Geschat aantal vellen","Afbeelding kan niet worden geopend"),
+"pt" to listOf("Editor de moldes","Escolher imagem","Largura","Altura","Folhas estimadas","Não é possível abrir a imagem"),
+"cs" to listOf("Editor šablon","Vybrat obrázek","Šířka","Výška","Odhadovaný počet listů","Obrázek nelze otevřít"),
+"sk" to listOf("Editor šablón","Vybrať obrázok","Šírka","Výška","Odhadovaný počet listov","Obrázok sa nedá otvoriť"),
+"hu" to listOf("Sablonszerkesztő","Kép kiválasztása","Szélesség","Magasság","Becsült lapszám","A kép nem nyitható meg"),
+"ro" to listOf("Editor de șabloane","Alege imaginea","Lățime","Înălțime","Număr estimat de foi","Imaginea nu poate fi deschisă"),
+"bg" to listOf("Редактор на шаблони","Избери изображение","Ширина","Височина","Очакван брой листове","Изображението не може да се отвори"),
+"hr" to listOf("Uređivač predložaka","Odaberi sliku","Širina","Visina","Procijenjen broj listova","Slika se ne može otvoriti"),
+"sl" to listOf("Urejevalnik predlog","Izberi sliko","Širina","Višina","Ocenjeno število listov","Slike ni mogoče odpreti"),
+"el" to listOf("Επεξεργαστής προτύπων","Επιλογή εικόνας","Πλάτος","Ύψος","Εκτιμώμενα φύλλα","Αδυναμία ανοίγματος εικόνας"),
+"uk" to listOf("Редактор шаблонів","Вибрати зображення","Ширина","Висота","Приблизна кількість аркушів","Не вдалося відкрити зображення"),
 "en" to listOf("Pattern editor","Choose image","Width","Height","Estimated sheets","Cannot open image"),
 "fi" to listOf("Kaavaeditori","Valitse kuva","Leveys","Korkeus","Arvioitu arkkimäärä","Kuvaa ei voi avata"),
 "et" to listOf("Šablooniredaktor","Vali pilt","Laius","Kõrgus","Hinnanguline lehtede arv","Pilti ei saa avada"),
@@ -433,6 +479,17 @@ private val editorLabels=mapOf(
 "da" to listOf("Skabeloneditor","Vælg billede","Bredde","Højde","Anslået antal ark","Kan ikke åbne billedet"))
 
 private val exportLabels=mapOf(
+"nl" to listOf("Contour","PDF opslaan","PDF opgeslagen","PDF-export mislukt"),
+"pt" to listOf("Contorno","Guardar PDF","PDF guardado","Falha ao exportar PDF"),
+"cs" to listOf("Obrys","Uložit PDF","PDF uloženo","Export PDF selhal"),
+"sk" to listOf("Obrys","Uložiť PDF","PDF uložené","Export PDF zlyhal"),
+"hu" to listOf("Kontúr","PDF mentése","PDF mentve","PDF-exportálási hiba"),
+"ro" to listOf("Contur","Salvează PDF","PDF salvat","Exportul PDF a eșuat"),
+"bg" to listOf("Контур","Запази PDF","PDF е запазен","Грешка при експортиране на PDF"),
+"hr" to listOf("Kontura","Spremi PDF","PDF spremljen","Izvoz PDF-a nije uspio"),
+"sl" to listOf("Obris","Shrani PDF","PDF je shranjen","Izvoz PDF ni uspel"),
+"el" to listOf("Περίγραμμα","Αποθήκευση PDF","Το PDF αποθηκεύτηκε","Αποτυχία εξαγωγής PDF"),
+"uk" to listOf("Контур","Зберегти PDF","PDF збережено","Помилка експорту PDF"),
 "en" to listOf("Outline","Save PDF","PDF saved","PDF export failed"),
 "fi" to listOf("Ääriviivat","Tallenna PDF","PDF tallennettu","PDF-vienti epäonnistui"),
 "et" to listOf("Kontuur","Salvesta PDF","PDF salvestatud","PDF eksport ebaõnnestus"),
@@ -449,6 +506,17 @@ private val exportLabels=mapOf(
 "da" to listOf("Konturer","Gem PDF","PDF gemt","PDF-eksport mislykkedes"))
 
 private val printLabels=mapOf(
+"nl" to listOf("Alleen buitencontour","Lege vellen overslaan","Lijndikte","Verhoudingen behouden","Lijnen bewerken","Wissen","Bewerkingen wissen"),
+"pt" to listOf("Apenas contorno exterior","Ignorar folhas em branco","Espessura da linha","Manter proporções","Editar linhas","Apagar","Limpar alterações"),
+"cs" to listOf("Pouze vnější obrys","Vynechat prázdné listy","Tloušťka čáry","Zachovat proporce","Upravit čáry","Vymazat","Zrušit úpravy"),
+"sk" to listOf("Len vonkajší obrys","Vynechať prázdne listy","Hrúbka čiary","Zachovať proporcie","Upraviť čiary","Vymazať","Zrušiť úpravy"),
+"hu" to listOf("Csak külső kontúr","Üres lapok kihagyása","Vonalvastagság","Arányok megtartása","Vonalak szerkesztése","Törlés","Módosítások törlése"),
+"ro" to listOf("Doar contur exterior","Omite foile goale","Grosimea liniei","Păstrează proporțiile","Editează liniile","Șterge","Anulează modificările"),
+"bg" to listOf("Само външен контур","Пропусни празните листове","Дебелина на линията","Запази пропорциите","Редактирай линиите","Изтрий","Изчисти промените"),
+"hr" to listOf("Samo vanjska kontura","Preskoči prazne listove","Debljina linije","Zadrži omjere","Uredi linije","Obriši","Poništi izmjene"),
+"sl" to listOf("Samo zunanji obris","Preskoči prazne liste","Debelina črte","Ohrani razmerja","Uredi črte","Izbriši","Počisti spremembe"),
+"el" to listOf("Μόνο εξωτερικό περίγραμμα","Παράλειψη κενών φύλλων","Πάχος γραμμής","Διατήρηση αναλογιών","Επεξεργασία γραμμών","Σβήσιμο","Εκκαθάριση αλλαγών"),
+"uk" to listOf("Лише зовнішній контур","Пропустити порожні аркуші","Товщина лінії","Зберігати пропорції","Редагувати лінії","Стерти","Очистити зміни"),
 "en" to listOf("Outer contour only","Skip blank sheets","Line thickness","Keep proportions","Edit lines","Erase","Clear edits"),
 "fi" to listOf("Vain ulkoreuna","Ohita tyhjät sivut","Viivan paksuus","Säilytä mittasuhteet","Muokkaa viivoja","Pyyhi","Tyhjennä muutokset"),
 "et" to listOf("Ainult väliskontuur","Jäta tühjad lehed vahele","Joone paksus","Säilita proportsioonid","Muuda jooni","Kustuta","Tühista muudatused"),
@@ -465,6 +533,17 @@ private val printLabels=mapOf(
 "da" to listOf("Kun ydre kontur","Spring tomme ark over","Linjetykkelse","Bevar proportioner","Rediger linjer","Visk ud","Ryd ændringer"))
 
 private val advancedLabels=mapOf(
+"nl" to listOf("Ongedaan maken","Opnieuw","Cirkel","Ovaal","Toevoegen","Project opslaan","Project opgeslagen"),
+"pt" to listOf("Desfazer","Refazer","Círculo","Oval","Adicionar","Guardar projeto","Projeto guardado"),
+"cs" to listOf("Zpět","Znovu","Kruh","Ovál","Přidat","Uložit projekt","Projekt uložen"),
+"sk" to listOf("Späť","Znova","Kruh","Ovál","Pridať","Uložiť projekt","Projekt uložený"),
+"hu" to listOf("Visszavonás","Újra","Kör","Ovális","Hozzáadás","Projekt mentése","Projekt mentve"),
+"ro" to listOf("Anulează","Refă","Cerc","Oval","Adaugă","Salvează proiectul","Proiect salvat"),
+"bg" to listOf("Отмени","Повтори","Кръг","Овал","Добави","Запази проекта","Проектът е запазен"),
+"hr" to listOf("Poništi","Ponovi","Krug","Oval","Dodaj","Spremi projekt","Projekt spremljen"),
+"sl" to listOf("Razveljavi","Ponovi","Krog","Oval","Dodaj","Shrani projekt","Projekt je shranjen"),
+"el" to listOf("Αναίρεση","Επανάληψη","Κύκλος","Οβάλ","Προσθήκη","Αποθήκευση έργου","Το έργο αποθηκεύτηκε"),
+"uk" to listOf("Скасувати","Повторити","Коло","Овал","Додати","Зберегти проєкт","Проєкт збережено"),
 "en" to listOf("Undo","Redo","Circle","Oval","Add","Save project","Project saved"),
 "fi" to listOf("Kumoa","Tee uudelleen","Ympyrä","Soikio","Lisää","Tallenna projekti","Projekti tallennettu"),
 "et" to listOf("Võta tagasi","Tee uuesti","Ring","Ovaal","Lisa","Salvesta projekt","Projekt salvestatud"),
@@ -480,7 +559,18 @@ private val advancedLabels=mapOf(
 "nb" to listOf("Angre","Gjør om","Sirkel","Oval","Legg til","Lagre prosjekt","Prosjekt lagret"),
 "da" to listOf("Fortryd","Gentag","Cirkel","Oval","Tilføj","Gem projekt","Projekt gemt"))
 
-private val projectLabels=mapOf(
+internal val projectLabels=mapOf(
+"nl" to listOf("Projecten","Naam","Openen","Hernoemen","Dupliceren","Verwijderen","Annuleren"),
+"pt" to listOf("Projetos","Nome","Abrir","Mudar nome","Duplicar","Eliminar","Cancelar"),
+"cs" to listOf("Projekty","Název","Otevřít","Přejmenovat","Duplikovat","Odstranit","Zrušit"),
+"sk" to listOf("Projekty","Názov","Otvoriť","Premenovať","Duplikovať","Odstrániť","Zrušiť"),
+"hu" to listOf("Projektek","Név","Megnyitás","Átnevezés","Másolás","Törlés","Mégse"),
+"ro" to listOf("Proiecte","Nume","Deschide","Redenumește","Duplică","Șterge","Renunță"),
+"bg" to listOf("Проекти","Име","Отвори","Преименувай","Дублирай","Изтрий","Отказ"),
+"hr" to listOf("Projekti","Naziv","Otvori","Preimenuj","Dupliciraj","Izbriši","Odustani"),
+"sl" to listOf("Projekti","Ime","Odpri","Preimenuj","Podvoji","Izbriši","Prekliči"),
+"el" to listOf("Έργα","Όνομα","Άνοιγμα","Μετονομασία","Δημιουργία αντιγράφου","Διαγραφή","Ακύρωση"),
+"uk" to listOf("Проєкти","Назва","Відкрити","Перейменувати","Дублювати","Видалити","Скасувати"),
 "en" to listOf("Projects","Name","Open","Rename","Duplicate","Delete","Cancel"),
 "fi" to listOf("Projektit","Nimi","Avaa","Nimeä uudelleen","Kopioi","Poista","Peruuta"),
 "et" to listOf("Projektid","Nimi","Ava","Nimeta ümber","Dubleeri","Kustuta","Loobu"),
@@ -496,9 +586,31 @@ private val projectLabels=mapOf(
 "nb" to listOf("Prosjekter","Navn","Åpne","Gi nytt navn","Dupliser","Slett","Avbryt"),
 "da" to listOf("Projekter","Navn","Åbn","Omdøb","Dupliker","Slet","Annuller"))
 
-private val replaceLabels=mapOf("en" to "Replace current draft?","fi" to "Korvataanko nykyinen luonnos?","et" to "Asendada praegune mustand?","ru" to "Заменить текущий черновик?","sv" to "Ersätta aktuellt utkast?","de" to "Aktuellen Entwurf ersetzen?","fr" to "Remplacer le brouillon actuel ?","pl" to "Zastąpić bieżący szkic?","es" to "¿Reemplazar el borrador actual?","it" to "Sostituire la bozza attuale?","lv" to "Aizstāt pašreizējo melnrakstu?","lt" to "Pakeisti dabartinį juodraštį?","nb" to "Erstatte gjeldende utkast?","da" to "Erstat den aktuelle kladde?")
+private val replaceLabels=mapOf("nl" to "Huidig concept vervangen?",
+"pt" to "Substituir o rascunho atual?",
+"cs" to "Nahradit aktuální koncept?",
+"sk" to "Nahradiť aktuálny koncept?",
+"hu" to "Lecseréli az aktuális vázlatot?",
+"ro" to "Înlocuiești schița curentă?",
+"bg" to "Да се замени ли текущата чернова?",
+"hr" to "Zamijeniti trenutni nacrt?",
+"sl" to "Zamenjaš trenutni osnutek?",
+"el" to "Αντικατάσταση τρέχοντος προσχεδίου;",
+"uk" to "Замінити поточну чернетку?",
+"en" to "Replace current draft?","fi" to "Korvataanko nykyinen luonnos?","et" to "Asendada praegune mustand?","ru" to "Заменить текущий черновик?","sv" to "Ersätta aktuellt utkast?","de" to "Aktuellen Entwurf ersetzen?","fr" to "Remplacer le brouillon actuel ?","pl" to "Zastąpić bieżący szkic?","es" to "¿Reemplazar el borrador actual?","it" to "Sostituire la bozza attuale?","lv" to "Aizstāt pašreizējo melnrakstu?","lt" to "Pakeisti dabartinį juodraštį?","nb" to "Erstatte gjeldende utkast?","da" to "Erstat den aktuelle kladde?")
 
 private val segmentLabels=mapOf(
+"nl" to listOf("Achtergrond verwijderen","Objectgrenzen","Achtergrondtolerantie","Alleen silhouet snijden","Geen contour gevonden. Pas de selectie of gevoeligheid aan."),
+"pt" to listOf("Remover fundo","Limites do objeto","Tolerância do fundo","Cortar apenas silhueta","Contorno não encontrado. Ajuste a seleção ou a sensibilidade."),
+"cs" to listOf("Odstranit pozadí","Hranice objektu","Tolerance pozadí","Vyříznout pouze siluetu","Obrys nenalezen. Upravte výběr nebo citlivost."),
+"sk" to listOf("Odstrániť pozadie","Hranice objektu","Tolerancia pozadia","Vyrezať iba siluetu","Obrys sa nenašiel. Upravte výber alebo citlivosť."),
+"hu" to listOf("Háttér eltávolítása","Objektum határai","Háttér tűrése","Csak a sziluett kivágása","Nem található kontúr. Módosítsa a kijelölést vagy az érzékenységet."),
+"ro" to listOf("Elimină fundalul","Limitele obiectului","Toleranța fundalului","Decupează doar silueta","Nu s-a găsit contur. Ajustează selecția sau sensibilitatea."),
+"bg" to listOf("Премахни фона","Граници на обекта","Толеранс на фона","Изрежи само силуета","Не е намерен контур. Промени избора или чувствителността."),
+"hr" to listOf("Ukloni pozadinu","Granice objekta","Tolerancija pozadine","Izreži samo siluetu","Kontura nije pronađena. Prilagodi odabir ili osjetljivost."),
+"sl" to listOf("Odstrani ozadje","Meje objekta","Toleranca ozadja","Izreži samo silhueto","Obris ni najden. Prilagodi izbiro ali občutljivost."),
+"el" to listOf("Αφαίρεση φόντου","Όρια αντικειμένου","Ανοχή φόντου","Κοπή μόνο σιλουέτας","Δεν βρέθηκε περίγραμμα. Προσαρμόστε την επιλογή ή την ευαισθησία."),
+"uk" to listOf("Видалити фон","Межі об’єкта","Допуск фону","Вирізати лише силует","Контур не знайдено. Змініть виділення або чутливість."),
 "en" to listOf("Remove background","Object bounds","Background tolerance","Cut silhouette only","No contour found. Adjust selection or sensitivity."),
 "fi" to listOf("Poista tausta","Kohteen rajat","Taustan toleranssi","Vain leikkausääriviiva","Ääriviivaa ei löytynyt. Säädä valintaa tai herkkyyttä."),
 "et" to listOf("Eemalda taust","Objekti piirid","Tausta tolerants","Ainult lõikekontuur","Kontuuri ei leitud. Muuda valikut või tundlikkust."),
