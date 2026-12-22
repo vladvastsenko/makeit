@@ -138,9 +138,9 @@ if bounds is None:
     raise AssertionError("Template preview not visible after scrolling the contour controls")
 a,b,c,d = bounds
 x = (a+c)//2
-start = b + int((d-b)*0.82)
-end = b + int((d-b)*0.18)
-adb("shell","input","swipe",str(x),str(start),str(x),str(end),"500")
+swipe_start = b + int((d-b)*0.82)
+swipe_end = b + int((d-b)*0.18)
+adb("shell","input","swipe",str(x),str(swipe_start),str(x),str(swipe_end),"500")
 time.sleep(1)
 after = ui_bounds(preview)
 assert after is None or after[1] < b-12 or after[3] < d-12, f"Preview swallowed one-finger scroll: {(a,b,c,d)} -> {after}"
