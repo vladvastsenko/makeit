@@ -85,6 +85,7 @@ jobs:
           test -x "$zipalign"
           "$zipalign" -c -P 16 -v 4 app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
       - name: Sign APK and Play AAB with permanent MakeIt key
+        id: permanent_signing
         if: needs.signing.outputs.ready == 'true'
         shell: bash
         env:
@@ -106,30 +107,53 @@ jobs:
           unset MAKEIT_KEYSTORE_BASE64
           keytool -exportcert -keystore "$signing_dir/makeit.keystore" -alias "$MAKEIT_KEY_ALIAS" -storepass:env MAKEIT_KEYSTORE_PASSWORD -file "$signing_dir/signer.der"
           expected="$(sha256sum "$signing_dir/signer.der" | cut -d " " -f 1)"
+          pinned="30276e45ace538ad05f18808145306d054ed563962f4d52b27edb5e37b55b6f5"
+          if [[ "$expected" != "$pinned" ]]; then echo "::error::MakeIt upload certificate mismatch: $expected"; exit 1; fi
+          echo "Verified configured upload certificate SHA-256: $expected"
+          mkdir -p dist
+          # Google Play consumes a signed AAB; verify it first, independently of APK tooling.
+          : "${MAKEIT_ADMOB_INTERSTITIAL_ID:?Missing production MakeIt interstitial ID}"
+          aab=dist/MakeIt-0.1.4-5-play-upload.aab
+          echo "Signing Play bundle"
+          jarsigner -J-Duser.language=en -J-Duser.country=US -keystore "$signing_dir/makeit.keystore" -storepass:env MAKEIT_KEYSTORE_PASSWORD -keypass:env MAKEIT_KEY_PASSWORD -digestalg SHA-256 -signedjar "$aab" app/build/outputs/bundle/release/app-release.aab "$MAKEIT_KEY_ALIAS"
+          jarsigner -J-Duser.language=en -J-Duser.country=US -verify "$aab" > "$signing_dir/aab-verify.txt"
+          cat "$signing_dir/aab-verify.txt"
+          grep -F 'jar verified.' "$signing_dir/aab-verify.txt"
+          keytool -printcert -jarfile "$aab" -rfc > "$signing_dir/aab-certificate.pem"
+          aab_signer="$(openssl x509 -in "$signing_dir/aab-certificate.pem" -outform DER | sha256sum | cut -d ' ' -f 1)"
+          if [[ "$aab_signer" != "$expected" ]]; then echo "::error::AAB certificate mismatch: $aab_signer"; exit 1; fi
+          python3 scripts/check_native_alignment.py "$aab"
+          echo "AAB signature matches the configured permanent MakeIt key."
+          (cd dist && sha256sum MakeIt-0.1.4-5-play-upload.aab > AAB-SHA256SUMS.txt)
+          printf "%s\n" "$aab_signer" > dist/AAB-SIGNER-SHA256.txt
+          echo "aab_verified=true" >> "$GITHUB_OUTPUT"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           apksigner="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -1)"
           tools="$(dirname "$apksigner")"
           apk=app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
-          mkdir -p dist
           output=dist/MakeIt-0.1.4-arm64-debug.apk
+          echo "Signing test APK"
           "$apksigner" sign --ks "$signing_dir/makeit.keystore" --ks-key-alias "$MAKEIT_KEY_ALIAS" --ks-pass env:MAKEIT_KEYSTORE_PASSWORD --key-pass env:MAKEIT_KEY_PASSWORD --out "$output" "$apk"
-          "$apksigner" verify --verbose --print-certs "$output" > "$signing_dir/verification.txt"
-          actual="$(sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p' "$signing_dir/verification.txt")"
-          test "$actual" = "$expected"
-          "$tools/zipalign" -c -P 16 4 "$output"
+          echo "Verifying test APK signature"
+          "$apksigner" verify --verbose --print-certs "$output" | tee "$signing_dir/verification.txt"
+          actual="$(awk 'tolower($0) ~ /signer #[0-9]+ certificate sha-256 digest:/ {sub(/^[^:]*:[[:space:]]*/, ""); gsub(/[^a-fA-F0-9]/,""); print tolower($0)}' "$signing_dir/verification.txt" | sort -u)"
+          if [[ "$actual" != "$expected" ]]; then echo "::error::APK certificate mismatch: $actual"; exit 1; fi
+          echo "Verifying signed APK ZIP alignment"
+          if ! "$tools/zipalign" -c -P 16 4 "$output"; then
+            "$tools/zipalign" -c -P 16 -v 4 "$output" | tail -30
+            exit 1
+          fi
           printf "%s\n" "$actual" > dist/SIGNER-SHA256.txt
-          # Google Play consumes a signed AAB, not the debug APK.
-          : "${MAKEIT_ADMOB_INTERSTITIAL_ID:?Missing production MakeIt interstitial ID}"
-          aab=dist/MakeIt-0.1.4-5-play-upload.aab
-          jarsigner -keystore "$signing_dir/makeit.keystore" -storepass:env MAKEIT_KEYSTORE_PASSWORD -keypass:env MAKEIT_KEY_PASSWORD -digestalg SHA-256 -signedjar "$aab" app/build/outputs/bundle/release/app-release.aab "$MAKEIT_KEY_ALIAS"
-          jarsigner -verify "$aab" > "$signing_dir/aab-verify.txt"
-          grep -F 'jar verified.' "$signing_dir/aab-verify.txt"
-          keytool -printcert -jarfile "$aab" -rfc > "$signing_dir/aab-certificate.pem"
-          aab_signer="$(openssl x509 -in "$signing_dir/aab-certificate.pem" -outform DER | sha256sum | cut -d ' ' -f 1)"
-          test "$aab_signer" = "$expected"
-          python3 scripts/check_native_alignment.py "$aab"
-          echo "AAB signature matches the configured permanent MakeIt key."
           echo "APK signature matches the configured permanent MakeIt key."
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.permanent_signing.outputs.aab_verified == 'true'
+        with:
+          name: makeit-play-aab
+          path: |
+            dist/MakeIt-0.1.4-5-play-upload.aab
+            dist/AAB-SHA256SUMS.txt
+            dist/AAB-SIGNER-SHA256.txt
+          if-no-files-found: error
       - name: Prepare temporary APK when permanent secrets are missing
         if: needs.signing.outputs.ready != 'true'
         run: |
