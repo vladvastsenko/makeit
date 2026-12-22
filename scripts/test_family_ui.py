@@ -66,6 +66,48 @@ tap_text("Home")
 assert "MakeItAdsQA" not in logs()
 print("Age reset: fresh process and new age screen", flush=True)
 
+
+def ui_bounds(predicate):
+    adb("shell", "uiautomator", "dump", "/sdcard/makeit-qa.xml", timeout=20)
+    root = ET.fromstring(adb("shell", "cat", "/sdcard/makeit-qa.xml"))
+    for node in root.iter("node"):
+        if predicate(node):
+            bounds = [int(x) for x in re.findall(r"\d+", node.get("bounds", ""))]
+            if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+                return bounds
+    return None
+
+def wait_bounds(predicate, timeout=60):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            bounds = ui_bounds(predicate)
+            if bounds:
+                return bounds
+        except (ET.ParseError, subprocess.SubprocessError):
+            pass
+        time.sleep(1)
+    raise AssertionError("Expected preview or catalog item did not appear")
+
+# Real editor regression: start a cutting template from the built-in catalog.
+# The gesture begins inside the image, not on surrounding blank space.
+tap_text("Ideas")
+bounds = wait_bounds(lambda n: "With animals 1" in n.get("content-desc", ""))
+a,b,c,d = bounds
+adb("shell","input","tap",str((a+c)//2),str((b+d)//2))
+tap_text("Cutting template")
+preview = lambda n: n.get("content-desc") == "Choose image" and n.get("class") == "android.widget.ImageView"
+a,b,c,d = wait_bounds(preview)
+assert d-b > 100, f"Preview too small for scroll test: {(a,b,c,d)}"
+x = (a+c)//2
+start = b + int((d-b)*0.82)
+end = b + int((d-b)*0.18)
+adb("shell","input","swipe",str(x),str(start),str(x),str(end),"500")
+time.sleep(1)
+after = ui_bounds(preview)
+assert after is None or after[1] < b-12 or after[3] < d-12, f"Preview swallowed one-finger scroll: {(a,b,c,d)} -> {after}"
+print("Cutting template: swipe inside preview scrolls the page", flush=True)
+
 choose("18 or older")
 deadline = time.monotonic() + 40
 while time.monotonic() < deadline:
