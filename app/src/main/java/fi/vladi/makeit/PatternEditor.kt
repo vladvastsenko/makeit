@@ -8,7 +8,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -29,6 +33,26 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.ceil
+
+// Leave single-finger drags to the surrounding verticalScroll.
+// Only a gesture with two stable contacts manipulates the preview.
+internal suspend fun PointerInputScope.detectPreviewTransform(onTransform:(Offset,Float)->Unit) {
+ awaitEachGesture {
+  awaitFirstDown(requireUnconsumed=false)
+  do {
+   val event=awaitPointerEvent()
+   if(event.changes.any { it.isConsumed }) break
+   if(event.changes.count { it.pressed && it.previousPressed } >= 2) {
+    val pan=event.calculatePan()
+    val scale=event.calculateZoom()
+    if(pan!=Offset.Zero || scale!=1f) {
+     onTransform(pan,scale)
+     event.changes.filter { it.position!=it.previousPosition }.forEach { it.consume() }
+    }
+   }
+  } while(event.changes.any { it.pressed })
+ }
+}
 
 @Composable
 fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:String?=null, onOpenProject:(String)->Unit={}, selectedIdea:Int?=null, onCompleted:()->Unit={}) {
@@ -346,8 +370,10 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  if(processing)LinearProgressIndicator(Modifier.fillMaxWidth())
  if(emptyContour)Text(seg[4],color=MaterialTheme.colorScheme.error)
  }
+ Row { Checkbox(editing,{editing=it});Text(options[4],Modifier.padding(top=12.dp)) }
+ if(editing){ Row { Checkbox(erase,{erase=it});Text(options[5],Modifier.padding(top=12.dp)) };OutlinedButton(onClick={strokes.clear();groups.clear();redo.clear()}){MakeitActionLabel("🧹",options[6])} }
  preview?.let { b ->
- Box(Modifier.fillMaxWidth().aspectRatio(b.width.toFloat()/b.height).clipToBounds().pointerInput(editing){if(!editing)detectTransformGestures { _,delta,scale,_ -> zoom=(zoom*scale).coerceIn(1f,6f);pan=if(zoom==1f)Offset.Zero else pan+delta }}) {
+ Box(Modifier.fillMaxWidth().aspectRatio(b.width.toFloat()/b.height).clipToBounds().pointerInput(editing){if(!editing)detectPreviewTransform { delta,scale -> zoom=(zoom*scale).coerceIn(1f,6f);pan=if(zoom==1f)Offset.Zero else pan+delta }}) {
  Box(Modifier.matchParentSize().graphicsLayer { scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y }) {
  Image(b.asImageBitmap(),contentDescription=t[1],modifier=Modifier.matchParentSize().background(Color.White),contentScale=ContentScale.FillBounds)
  Canvas(Modifier.matchParentSize().pointerInput(editing,erase,b){if(editing)detectDragGestures(onDragStart={gestureStart=strokes.size},onDragEnd={if(strokes.size>gestureStart)groups.add(strokes.size-gestureStart)},onDragCancel={if(strokes.size>gestureStart)groups.add(strokes.size-gestureStart)}) { change,drag ->
@@ -389,8 +415,6 @@ fun PatternEditor(lang: String, openProjects:Boolean=false, selectedProject:Stri
  groups.add(96);redo.clear();holeMode=0
  }){Text(more[4])}
  }
- Row { Checkbox(editing,{editing=it});Text(options[4],Modifier.padding(top=12.dp)) }
- if(editing){ Row { Checkbox(erase,{erase=it});Text(options[5],Modifier.padding(top=12.dp)) };OutlinedButton(onClick={strokes.clear();groups.clear();redo.clear()}){MakeitActionLabel("🧹",options[6])} }
  if(!readyTemplate){ Row { Checkbox(exterior,{exterior=it;outline=true});Text(options[0],Modifier.padding(top=12.dp)) } }
  Row { Checkbox(skipBlank,{skipBlank=it});Text(options[1],Modifier.padding(top=12.dp)) }
  Text(options[2]+" · "+String.format(java.util.Locale.ROOT,"%.1f",thickness)+" mm")
