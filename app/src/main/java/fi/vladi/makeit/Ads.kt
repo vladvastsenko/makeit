@@ -12,7 +12,8 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.ump.*
 
 internal class MakeitAds(private val activity:Activity){
- private val consent=UserMessagingPlatform.getConsentInformation(activity)
+ // Do not access the consent SDK until an adult session has been selected.
+ private val consent by lazy { UserMessagingPlatform.getConsentInformation(activity) }
  var ready by mutableStateOf(false)
  var privacyRequired by mutableStateOf(false)
  private var initialized=false
@@ -51,12 +52,15 @@ internal class MakeitAds(private val activity:Activity){
  }
  fun enable(value:Boolean){
   if(!value){
-   if(allowed){allowed=false;generation++;ready=false;loading=false;interstitial=null}
+   if(allowed){allowed=false;generation++;ready=false;privacyRequired=false;loading=false;interstitial=null;frequency.clearActions()}
    return
   }
   if(allowed||!hasInternet(activity))return
   allowed=true
   val token=++generation
+  // All MakeIt ads are family-appropriate, even in adult sessions.
+  MobileAds.setRequestConfiguration(MobileAds.getRequestConfiguration().toBuilder()
+   .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G).build())
   if(!canUseNetwork())return
   consent.requestConsentInfoUpdate(activity,ConsentRequestParameters.Builder().build(),{
    if(token==generation&&canUseNetwork()){

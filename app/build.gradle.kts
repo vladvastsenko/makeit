@@ -7,7 +7,7 @@ android {
  }
  namespace = "fi.vladi.makeit"
  compileSdk = 36
- defaultConfig { applicationId = "fi.vladi.makeit"; minSdk = 24; targetSdk = 36; versionCode = 4; versionName = "0.1.3" }
+ defaultConfig { applicationId = "fi.vladi.makeit"; minSdk = 24; targetSdk = 36; versionCode = 5; versionName = "0.1.4" }
  sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/ideaAssets"))
  buildFeatures { compose = true; buildConfig = true }
  val interstitialId = providers.environmentVariable("MAKEIT_ADMOB_INTERSTITIAL_ID").orElse("").get()
@@ -20,8 +20,8 @@ android {
 }
 dependencies {
  testImplementation("junit:junit:4.13.2")
- implementation("com.google.android.gms:play-services-ads:24.7.0")
- implementation("com.google.android.ump:user-messaging-platform:3.2.0")
+ implementation("com.google.android.gms:play-services-ads:25.5.0")
+ implementation("com.google.android.ump:user-messaging-platform:4.0.0")
  implementation("org.opencv:opencv:4.13.0")
  implementation(platform("androidx.compose:compose-bom:2024.12.01"))
  implementation("androidx.activity:activity-compose:1.10.0")
