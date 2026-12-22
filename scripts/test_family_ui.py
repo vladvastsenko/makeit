@@ -119,9 +119,24 @@ bounds = wait_bounds(lambda n: "With animals 1" in n.get("content-desc", ""))
 a,b,c,d = bounds
 adb("shell","input","tap",str((a+c)//2),str((b+d)//2))
 tap_text("Cutting template")
-preview = lambda n: n.get("content-desc") == "Choose image" and n.get("class") == "android.widget.ImageView"
-a,b,c,d = wait_bounds(preview)
-assert d-b > 100, f"Preview too small for scroll test: {(a,b,c,d)}"
+# The selected catalog image enables several contour controls before the preview.
+# Scroll those into view; Compose can expose the image as a generic View.
+preview = lambda n: n.get("content-desc") == "Choose image" and n.get("clickable") != "true"
+screen = re.findall(r"(\d+)x(\d+)", adb("shell","wm","size"))
+screen_w,screen_h = map(int,screen[-1])
+bounds = None
+for _ in range(10):
+    candidate = ui_bounds(preview)
+    if candidate is not None and candidate[3] - candidate[1] > 160:
+        bounds = candidate
+        break
+    x = str(int(screen_w*0.15))
+    adb("shell","input","swipe",x,str(int(screen_h*0.76)),x,str(int(screen_h*0.40)),"500")
+    time.sleep(0.7)
+if bounds is None:
+    print(adb("shell","cat","/sdcard/makeit-qa.xml")[:12000],flush=True)
+    raise AssertionError("Template preview not visible after scrolling the contour controls")
+a,b,c,d = bounds
 x = (a+c)//2
 start = b + int((d-b)*0.82)
 end = b + int((d-b)*0.18)
