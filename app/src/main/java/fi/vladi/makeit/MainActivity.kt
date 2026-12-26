@@ -167,6 +167,19 @@ class MainActivity : ComponentActivity() {
         if(adultAds && ads.privacyRequired) OutlinedButton(onClick={ads.privacy()},modifier=Modifier.fillMaxWidth()){Text(privacyLabels.getValue(lang))}
         val policyUri = androidx.compose.ui.platform.LocalUriHandler.current
         OutlinedButton(onClick={runCatching{policyUri.openUri("https://vladi.fi/makeit/privacy/")}},modifier=Modifier.fillMaxWidth()){Text(familyLabels.getValue(lang)[5])}
+        // The developer footer is visible for every audience. The site includes commercial links,
+        // so only an explicitly adult session may launch it; child, teen and unknown see plain text.
+        val developerFooter = "VLADI Mobile Tools & Vision · vladi.fi"
+        if(audience=="adult") {
+         TextButton(
+          onClick={runCatching{policyUri.openUri("https://vladi.fi/")}},
+          modifier=Modifier.fillMaxWidth()
+         ) { Text(developerFooter, style=MaterialTheme.typography.bodyMedium, textAlign=androidx.compose.ui.text.style.TextAlign.Center) }
+        } else {
+         Text(developerFooter, modifier=Modifier.fillMaxWidth().padding(vertical=12.dp),
+          style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.primary,
+          textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+        }
        }
        if(!guest) Button(onClick={guest=true;prefs.edit().putBoolean("guest",true).apply()},modifier=Modifier.fillMaxWidth()){Text(backupLabels.getValue(lang)[4])}
       } else if(page==0) {
