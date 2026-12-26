@@ -67,10 +67,42 @@ def assert_family_mode(choice):
     # Network/ad inventory may not return a banner. Only report an observed request, not an impression.
     print(f"{choice}: child age treatment configured, adult and interstitial paths absent; banner requested={('family-banner-request' in observed)}", flush=True)
 
+def assert_developer_footer(clickable):
+    """The actual settings row is present; only explicit adults get a click action."""
+    tap_text("Settings")
+    screen = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+    width, height = map(int, screen[-1])
+    footer = "VLADI Mobile Tools & Vision · vladi.fi"
+    try:
+        for _ in range(7):
+            adb("shell", "uiautomator", "dump", "/sdcard/makeit-qa.xml", timeout=15)
+            root = ET.fromstring(adb("shell", "cat", "/sdcard/makeit-qa.xml"))
+            parents = {child: parent for parent in root.iter() for child in parent}
+            matches = [node for node in root.iter("node") if node.get("text") == footer]
+            if matches:
+                node = matches[0]
+                action = False
+                while node is not None:
+                    action = action or node.get("clickable") == "true"
+                    node = parents.get(node)
+                assert action == clickable, f"Developer footer clickable={action}; expected {clickable}"
+                print(f"Settings developer footer: visible; clickable={action}", flush=True)
+                return
+            x = str(int(width * 0.1))
+            adb("shell", "input", "swipe", x, str(int(height * 0.75)), x, str(int(height * 0.25)), "400")
+        raise AssertionError("Developer footer not visible in Settings")
+    finally:
+        # Return Settings to its top for the rest of the smoke test.
+        x = str(int(width * 0.1))
+        for _ in range(3):
+            adb("shell", "input", "swipe", x, str(int(height * 0.25)), x, str(int(height * 0.75)), "400")
+
+
 for choice in ("12 or younger", "13–17", "Prefer not to answer"):
     choose(choice)
     tap_text("Home")
     assert_family_mode(choice)
+    assert_developer_footer(clickable=False)
 
 # Changing the age group closes the old SDK process, then a fresh launch re-prompts.
 tap_text("Settings")
@@ -155,4 +187,5 @@ while time.monotonic() < deadline:
     time.sleep(1)
 else:
     raise AssertionError("Adult consent entry point never called")
+
 adb("shell","am","force-stop",PKG)
